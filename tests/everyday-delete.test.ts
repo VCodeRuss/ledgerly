@@ -1,0 +1,31 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mapBudget, mapBudgetLimit } from "../lib/firefly/mappers";
+import { mapSubscriptionDetail } from "../lib/firefly/mappers/subscriptions";
+import { mapRecurrence } from "../lib/firefly/mappers/recurrences";
+import { deletionDetails, requireUnchangedDeletion, type DeleteTarget } from "../lib/firefly/everyday-delete-model";
+import { deleteEverydayRecord } from "../lib/firefly/everyday-delete-api";
+import { demoRecurrences } from "../mocks/recurrence-fixtures";
+const client=vi.hoisted(()=>({GET:vi.fn(),DELETE:vi.fn()}));
+vi.mock("../lib/firefly/client",()=>({createFireflyClient:()=>client}));
+const rawBudget={type:"budgets",id:"8",attributes:{name:"Test budget",active:true,spent:[]}};
+const rawLimit={type:"budget_limits",id:"9",attributes:{budget_id:"8",start:"2026-11-01",end:"2026-11-30",amount:"100.00",currency_code:"USD",spent:[]}};
+const rawBill={type:"bills",id:"10",attributes:{name:"Test bill",amount_min:"10.00",amount_max:"20.00",currency_code:"USD",date:"2026-11-01",repeat_freq:"monthly",active:false}};
+const budget=mapBudget(rawBudget),limit=mapBudgetLimit(rawLimit),bill=mapSubscriptionDetail(rawBill),recurrence=mapRecurrence(demoRecurrences[0]);
+const b:DeleteTarget={kind:"budget",record:budget},l:DeleteTarget={kind:"limit",budget,record:limit},s:DeleteTarget={kind:"subscription",record:bill},r:DeleteTarget={kind:"recurrence",record:recurrence};
+function read(raw:unknown){return {data:{data:raw},response:new Response(null,{status:200})};}
+beforeEach(()=>{client.GET.mockReset();client.DELETE.mockReset().mockResolvedValue({response:new Response(null,{status:204})});});
+describe("T4A.4 everyday deletion",()=>{
+  it("names records and explains dependent data",()=>{expect(deletionDetails(b).name).toBe(budget.name);expect(deletionDetails(b).warning).toContain("attachments");expect(deletionDetails(l).name).toContain("2026-11-30");expect(deletionDetails(s).warning).toContain("payments remain");expect(deletionDetails(r).warning).toContain("Previously created transactions remain");});
+  it("ignores computed budget spending",()=>{expect(()=>requireUnchangedDeletion(b,{kind:"budget",record:{...budget,spent:null}})).not.toThrow();});
+  it("ignores computed occurrence and due dates",()=>{expect(()=>requireUnchangedDeletion(s,{kind:"subscription",record:{...bill,expectedDates:["2026-12-01"]}})).not.toThrow();expect(()=>requireUnchangedDeletion(r,{kind:"recurrence",record:{...recurrence,repetitions:recurrence.repetitions.map(p=>({...p,occurrences:[]}))}})).not.toThrow();});
+  it("detects changed definitions",()=>{expect(()=>requireUnchangedDeletion(b,{kind:"budget",record:{...budget,name:"Changed"}})).toThrow();expect(()=>requireUnchangedDeletion(s,{kind:"subscription",record:{...bill,active:true}})).toThrow();expect(()=>requireUnchangedDeletion(r,{kind:"recurrence",record:{...recurrence,active:false}})).toThrow();});
+  it("checks budget before deleting only its ID",async()=>{client.GET.mockResolvedValueOnce(read(rawBudget));await deleteEverydayRecord(b);expect(client.GET).toHaveBeenCalledWith("/v1/budgets/{id}",{params:{path:{id:"8"}}});expect(client.DELETE).toHaveBeenCalledExactlyOnceWith("/v1/budgets/{id}",{params:{path:{id:"8"}}});});
+  it("checks parent and limit before deleting only the limit",async()=>{client.GET.mockResolvedValueOnce(read(rawBudget)).mockResolvedValueOnce(read(rawLimit));await deleteEverydayRecord(l);expect(client.GET).toHaveBeenNthCalledWith(2,"/v1/budgets/{id}/limits/{limitId}",{params:{path:{id:"8",limitId:9}}});expect(client.DELETE).toHaveBeenCalledExactlyOnceWith("/v1/budgets/{id}/limits/{limitId}",{params:{path:{id:"8",limitId:"9"}}});});
+  it("rejects invalid or unsafe limit IDs before sending requests",async()=>{for(const id of ["0","-1","1.5","abc","9007199254740993","01"]){await expect(deleteEverydayRecord({kind:"limit",budget,record:{...limit,id}})).rejects.toThrow("Invalid budget limit ID");}expect(client.GET).not.toHaveBeenCalled();expect(client.DELETE).not.toHaveBeenCalled();});
+  it("refuses a mismatched budget-limit pair",async()=>{await expect(deleteEverydayRecord({kind:"limit",budget:{...budget,id:"99"},record:limit})).rejects.toThrow("does not belong");expect(client.GET).not.toHaveBeenCalled();expect(client.DELETE).not.toHaveBeenCalled();});
+  it("checks subscription before deleting it",async()=>{client.GET.mockResolvedValueOnce(read(rawBill));await deleteEverydayRecord(s);expect(client.DELETE).toHaveBeenCalledExactlyOnceWith("/v1/bills/{id}",{params:{path:{id:"10"}}});});
+  it("checks recurrence before deleting it",async()=>{client.GET.mockResolvedValueOnce(read(demoRecurrences[0]));await deleteEverydayRecord(r);expect(client.DELETE).toHaveBeenCalledExactlyOnceWith("/v1/recurrences/{id}",{params:{path:{id:recurrence.id}}});});
+  it("does not send DELETE if the record changed or GET was rejected",async()=>{client.GET.mockResolvedValueOnce(read({...rawBudget,attributes:{...rawBudget.attributes,name:"Changed"}}));await expect(deleteEverydayRecord(b)).rejects.toThrow("changed");client.GET.mockResolvedValueOnce({response:new Response(null,{status:403}),error:{message:"Forbidden"}});await expect(deleteEverydayRecord(b)).rejects.toThrow("Forbidden");expect(client.DELETE).not.toHaveBeenCalled();});
+  it("propagates backend rejection and does not retry",async()=>{client.GET.mockResolvedValueOnce(read(rawBudget));client.DELETE.mockResolvedValueOnce({response:new Response(null,{status:422}),error:{message:"Cannot delete"}});await expect(deleteEverydayRecord(b)).rejects.toThrow("Cannot delete");expect(client.DELETE).toHaveBeenCalledTimes(1);});
+  it("does not treat unexpected successful status as confirmed deletion",async()=>{client.GET.mockResolvedValueOnce(read(rawBudget));client.DELETE.mockResolvedValueOnce({response:new Response(null,{status:200})});await expect(deleteEverydayRecord(b)).rejects.toThrow("Unexpected deletion response");});
+});

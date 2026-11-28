@@ -1,0 +1,3 @@
+import {Card} from "@/components/ui/card";
+import {Skeleton} from "@/components/ui/skeleton";
+export default function WorkspaceLoading(){return <div role="status" aria-label="Loading page" className="space-y-5"><Skeleton className="h-8 w-40"/><Skeleton className="h-4 w-64 max-w-full"/><Card className="space-y-4"><Skeleton className="h-10 w-48 max-w-full"/><Skeleton className="h-28 w-full"/></Card><div className="grid gap-4 lg:grid-cols-2">{[0,1].map(i=><Card key={i} className="space-y-4"><Skeleton className="h-5 w-32"/>{[0,1,2].map(j=><Skeleton key={j} className="h-11 w-full"/>)}</Card>)}</div></div>;}

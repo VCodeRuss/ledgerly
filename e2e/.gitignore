@@ -1,0 +1,7 @@
+node_modules/
+playwright-report/
+test-results/
+
+release-screenshots/
+release-capture-results/
+release-capture-report/

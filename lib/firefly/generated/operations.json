@@ -1,0 +1,582 @@
+[
+  {
+    "path": "/v1/autocomplete/accounts",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/bills",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/budgets",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/categories",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/currencies",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/object-groups",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/piggy-banks",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/recurring",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/rule-groups",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/rules",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/subscriptions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/tags",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/transaction-types",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/autocomplete/transactions-with-meta",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/chart/account/overview",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/chart/balance/balance",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/chart/budget/overview",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/chart/budget/overview-with-limits",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/chart/category/overview",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/data/export/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/expense",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/asset",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/revenue",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/asset",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/transfer/asset",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/bill",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/no-bill",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/budget",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/no-budget",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/category",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/no-category",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/category",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/no-category",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/transfer/category",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/transfer/no-category",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/tag",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/no-tag",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/tag",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/no-tag",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/transfer/tag",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/transfer/no-tag",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/expense/total",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/income/total",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/insight/transfer/total",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/accounts/{id}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/accounts/{id}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/accounts/{id}/piggy-banks",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/accounts",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/accounts",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/accounts/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/accounts/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/accounts/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/available-budgets",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/available-budgets/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/bills/{id}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/bills/{id}/rules",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/bills/{id}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/bills",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/bills",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/bills/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/bills/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/bills/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/budgets/{id}/limits/{limitId}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets/{id}/limits",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets/{id}/limits",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/budgets/{id}/limits/{limitId}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets/{id}/limits/{limitId}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/budgets/{id}/limits/{limitId}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/budgets/{id}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets/{id}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets/transactions-without-budget",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/budgets/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/budgets/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/budgets/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/categories/{id}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/categories/{id}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/categories",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/categories",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/categories/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/categories/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/categories/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/piggy-banks/{id}/events",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/piggy-banks/{id}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/piggy-banks/{id}/accounts",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/piggy-banks",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/piggy-banks",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/piggy-banks/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/piggy-banks/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/piggy-banks/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/recurrences/{id}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/recurrences",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/recurrences",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/recurrences/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/recurrences/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/recurrences/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/recurrences/{id}/trigger",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/rule-groups/{id}/rules",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/rule-groups/{id}/trigger",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/rule-groups",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/rule-groups",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/rule-groups/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/rule-groups/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/rule-groups/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/rules/{id}/trigger",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/rules",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/rules",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/rules/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/rules/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/rules/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/rules/validate-expression",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/tags/{tag}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/tags/{tag}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/tags",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/tags",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/tags/{tag}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/tags/{tag}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/tags/{tag}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/currencies/{code}/accounts",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/available-budgets",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/bills",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/budget-limits",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/recurrences",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/rules",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}/cer",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/{code}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/primary",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/currencies/default",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/transactions/{id}/attachments",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/transactions/{id}/piggy-bank-events",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/transactions",
+    "method": "POST"
+  },
+  {
+    "path": "/v1/transactions/{id}",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/transactions/{id}",
+    "method": "PUT"
+  },
+  {
+    "path": "/v1/transactions/{id}",
+    "method": "DELETE"
+  },
+  {
+    "path": "/v1/search/accounts",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/search/transactions",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/search/transactions/count",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/summary/basic",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/about",
+    "method": "GET"
+  },
+  {
+    "path": "/v1/about/user",
+    "method": "GET"
+  }
+]

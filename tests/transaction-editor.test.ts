@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import fixtures from "../mocks/fixtures.json";
+import { mapAccount, mapTransaction } from "../lib/firefly/mappers";
+import { blankSplit, canEdit, createBody, editorSchema, formFromGroup, optimisticPages, previewGroup, updateBody } from "../lib/firefly/transaction-editor-model";
+import { emptyFilters } from "../lib/firefly/transactions-model";
+import type { EditorForm } from "../lib/firefly/transaction-editor-model";
+const accounts=fixtures.accounts.map(mapAccount);
+const asset=accounts.find(a=>a.type==="asset")!;
+const sample:EditorForm={type:"withdrawal",title:"",splits:[{...blankSplit(asset.id,"2026-11-27"),amount:"123.4500",description:"Test lunch",counterparty:"Test cafe",category:"Dining",tags:["test"],notes:"note"}]};
+const group=mapTransaction(fixtures.transactions[0]);
+const editAccounts=accounts.some(a=>a.id===group.splits[0].source.id)?accounts:[...accounts,{...asset,id:group.splits[0].source.id!}];
+const page={items:[group],pagination:{total:1,count:1,perPage:50,currentPage:1,totalPages:1}};
+describe("T1.4 transaction editor",()=>{
+  it("validates positive exact decimal strings and dates",()=>{expect(editorSchema.safeParse(sample).success).toBe(true);for(const amount of ["0","-1","1e3","1,000"]){expect(editorSchema.safeParse({...sample,splits:[{...sample.splits[0],amount}]}).success).toBe(false);}expect(editorSchema.safeParse({...sample,splits:[{...sample.splits[0],date:"2026-02-30"}]}).success).toBe(false);});
+  it("creates a withdrawal with exact amount and source currency",()=>{const p=createBody(sample,accounts);expect(p.apply_rules).toBe(true);expect(p.transactions[0]).toMatchObject({type:"withdrawal",amount:"123.4500",source_id:asset.id,destination_name:"Test cafe",currency_code:asset.currency.code,category_name:"Dining",tags:["test"]});});
+  it("uses the receiving asset for income",()=>{const p=createBody({...sample,type:"deposit"},accounts);expect(p.transactions[0]).toMatchObject({source_name:"Test cafe",destination_id:asset.id,type:"deposit"});});
+  it("requires a separate entered amount for cross-currency transfers",()=>{const other={...asset,id:"990",name:"EUR test",currency:{...asset.currency,code:"EUR"}};const v:EditorForm={...sample,type:"transfer",splits:[{...sample.splits[0],counterparty:other.id,foreignAmount:"100.10"}]};expect(createBody(v,[...accounts,other]).transactions[0]).toMatchObject({source_id:asset.id,destination_id:other.id,foreign_currency_code:"EUR",foreign_amount:"100.10"});expect(()=>createBody({...v,splits:[{...v.splits[0],foreignAmount:""}]},[...accounts,other])).toThrow();});
+  it("requires a title for split creation and keeps both amounts",()=>{const split={...sample,splits:[sample.splits[0],{...sample.splits[0],amount:"0.01"}]};expect(editorSchema.safeParse(split).success).toBe(false);expect(createBody({...split,title:"Shopping"},accounts).transactions.map(s=>s.amount)).toEqual(["123.4500","0.01"]);});
+  it("preserves split IDs and sends only changed fields",()=>{const g={...group,title:"Split group",splits:[{...group.splits[0],journalId:"101"},{...group.splits[0],journalId:"102"}]};const v=formFromGroup(g);v.splits[1].description="Changed";expect(updateBody(v,editAccounts,g).transactions).toEqual([{transaction_journal_id:"101"},{transaction_journal_id:"102",description:"Changed"}]);});
+  it("blocks reconciled and structurally changed existing groups",()=>{expect(canEdit({...group,splits:[{...group.splits[0],reconciled:true}]})).toBe(false);const v=formFromGroup(group);expect(()=>updateBody({...v,splits:[...v.splits,v.splits[0]]},editAccounts,group)).toThrow();});
+  it("builds an optimistic group without inventing balances",()=>{const g=previewGroup(sample,accounts,[],"pending-test");expect(g.splits[0].amount).toBe("123.4500");expect(g.splits[0].sourceBalanceAfter).toBeNull();expect(g.splits[0].primaryAmount).toBeNull();});
+  it("optimistically inserts, replaces and deletes only in appropriate cached lists",()=>{const g=previewGroup(sample,accounts,[],"pending-test");expect(optimisticPages([page],emptyFilters,g.id,g)[0].items.map(t=>t.id)).toEqual([g.id,group.id]);expect(optimisticPages([page],{...emptyFilters,search:"test"},g.id,g)).toEqual([page]);expect(optimisticPages([page],{...emptyFilters,end:"2026-10-01"},g.id,g)[0].items).toEqual([group]);expect(optimisticPages([page],emptyFilters,group.id,null)[0].items).toEqual([]);expect(page.items).toEqual([group]);});
+});

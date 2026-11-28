@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { mapSummary,mapCategoryInsight } from "../lib/firefly/mappers/dashboard";
+import { categoryBars, chartPoints, currencyChoices, dashboardRange, percentOf, snapshotDays, summaryEntry, upcomingBills } from "../lib/firefly/dashboard-model";
+import { mapSubscription } from "../lib/firefly/mappers";
+import { demoSummary,demoCategoryInsight } from "../mocks/dashboard-fixtures";
+const raw={"net-worth-in-USD":{currency_code:"USD",currency_decimal_places:2,monetary_value:"9007199254740993.12"},"earned-in-EUR":{currency_code:"EUR",monetary_value:"2.00"},"balance-in-USD":{currency_code:"USD",monetary_value:"10.01"}};
+describe("T2.3 dashboard",()=>{
+  it("preserves server decimal strings and uses server balance for saved",()=>{const rows=mapSummary(raw);expect(summaryEntry(rows,"USD","net-worth")?.value).toBe("9007199254740993.12");expect(summaryEntry(rows,"USD","balance")?.value).toBe("10.01");});
+  it("does not cast schema numeric money to strings or invent missing figures",()=>{const rows=mapSummary({"net-worth-in-USD":{currency_code:"USD",monetary_value:1.23,value_parsed:"$1.23"}});expect(rows[0].value).toBeNull();expect(rows[0].formatted).toBe("$1.23");expect(summaryEntry(rows,"USD","spent")).toBeUndefined();});
+  it("rejects mismatched summary currency keys",()=>expect(()=>mapSummary({"net-worth-in-USD":{currency_code:"EUR",monetary_value:"2"}})).toThrow());
+  it("keeps currency choices and category comparisons separate",()=>{const rows=mapCategoryInsight([{id:"1",name:"Food",currency_code:"USD",difference:"-3.00"},{id:"2",name:"Travel",currency_code:"EUR",difference:"-900"},{id:"3",name:"Coffee",currency_code:"USD",difference:"-1.50"}]);expect(currencyChoices(mapSummary(raw),rows,"EUR")).toEqual(["EUR","USD"]);expect(categoryBars(rows,"USD").map(r=>[r.name,r.percent])).toEqual([["Food","100.00"],["Coffee","50.00"]]);});
+  it("includes uncategorized expenses without inventing a category ID",()=>{expect(mapCategoryInsight([{currency_code:"USD",difference:"-2.50"}],true)[0]).toMatchObject({id:"uncategorized",value:"-2.50"});});
+  it("uses today rather than a future month or year end",()=>{const now=new Date(2026,10,28,12);expect(dashboardRange("This month",now)).toEqual({start:"2026-11-01",end:"2026-11-28"});expect(dashboardRange("This year",now).end).toBe("2026-11-28");expect(snapshotDays(dashboardRange("This month",now))).toHaveLength(5);});
+  it("preserves exact chart values and gaps",()=>{const rows=chartPoints([{date:"1",value:"9007199254740993.12"},{date:"2",value:null},{date:"3",value:"9007199254740993.13"}]);expect(rows.map(r=>r.coordinate)).toEqual([0,null,1000]);expect(rows[0].value).toBe("9007199254740993.12");});
+  it("clamps visual progress without changing amounts",()=>{expect(percentOf("0.1","0.3")).toBe("33.33");expect(percentOf("120","100")).toBe("100.00");expect(percentOf("1","0")).toBeNull();});
+  it("filters active subscriptions on their server-reported date",()=>{const make=(id:string,active:boolean,next:string)=>mapSubscription({id,type:"bills",attributes:{name:id,active,next_expected_match:next,amount_min:"10",amount_max:"10",date:"2026-09-01",currency_code:"USD"}});expect(upcomingBills([make("1",true,"2026-12-05"),make("2",false,"2026-12-05"),make("3",true,"2027-01-01")],"2026-11-28","2026-12-28").map(r=>r.id)).toEqual(["1"]);});
+  it("serves fictional summaries and insight fixtures",()=>{const req=new Request("https://ledgerly.invalid/api/v1/summary/basic?start=2026-11-01&end=2026-11-28");expect(summaryEntry(mapSummary(demoSummary(req)),"USD","net-worth")?.value).toBe("11415.28");expect(mapCategoryInsight(demoCategoryInsight(req,false)).length).toBeGreaterThan(0);});
+});

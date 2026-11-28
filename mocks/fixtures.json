@@ -1,0 +1,1222 @@
+{
+  "accounts": [
+    {
+      "type": "accounts",
+      "id": "1",
+      "attributes": {
+        "name": "Checking",
+        "type": "asset",
+        "account_role": "defaultAsset",
+        "opening_balance": "1200.00",
+        "opening_balance_date": "2026-08-31T12:00:00+00:00",
+        "current_balance": "8652.78",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimal_places": 2,
+        "active": true,
+        "include_net_worth": true
+      }
+    },
+    {
+      "type": "accounts",
+      "id": "2",
+      "attributes": {
+        "name": "Savings",
+        "type": "asset",
+        "account_role": "savingAsset",
+        "opening_balance": "1800.00",
+        "opening_balance_date": "2026-08-31T12:00:00+00:00",
+        "current_balance": "2700.00",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimal_places": 2,
+        "active": true,
+        "include_net_worth": true
+      }
+    },
+    {
+      "type": "accounts",
+      "id": "3",
+      "attributes": {
+        "name": "Cash wallet",
+        "type": "asset",
+        "account_role": "cashWalletAsset",
+        "opening_balance": "100.00",
+        "opening_balance_date": "2026-08-31T12:00:00+00:00",
+        "current_balance": "62.50",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimal_places": 2,
+        "active": true,
+        "include_net_worth": true
+      }
+    },
+    {
+      "type": "accounts",
+      "id": "4",
+      "attributes": {
+        "name": "Groceries and retail",
+        "type": "expense",
+        "account_role": null,
+        "opening_balance": "0.00",
+        "opening_balance_date": "2026-08-31T12:00:00+00:00",
+        "current_balance": "0.00",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimal_places": 2,
+        "active": true,
+        "include_net_worth": false
+      }
+    },
+    {
+      "type": "accounts",
+      "id": "5",
+      "attributes": {
+        "name": "Service providers",
+        "type": "expense",
+        "account_role": null,
+        "opening_balance": "0.00",
+        "opening_balance_date": "2026-08-31T12:00:00+00:00",
+        "current_balance": "0.00",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimal_places": 2,
+        "active": true,
+        "include_net_worth": false
+      }
+    },
+    {
+      "type": "accounts",
+      "id": "6",
+      "attributes": {
+        "name": "Employer",
+        "type": "revenue",
+        "account_role": null,
+        "opening_balance": "0.00",
+        "opening_balance_date": "2026-08-31T12:00:00+00:00",
+        "current_balance": "0.00",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimal_places": 2,
+        "active": true,
+        "include_net_worth": false
+      }
+    }
+  ],
+  "transactions": [
+    {
+      "type": "transactions",
+      "id": "30",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-24T12:00:00+00:00",
+            "amount": "65.25",
+            "description": "Market groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "30"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "29",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-20T12:00:00+00:00",
+            "amount": "12.50",
+            "description": "Coffee and snack",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "3",
+            "source_name": "Cash wallet",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Dining",
+            "budget_id": "2",
+            "budget_name": "Dining",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "29"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "28",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-17T12:00:00+00:00",
+            "amount": "78.00",
+            "description": "Electricity",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Utilities",
+            "budget_id": "3",
+            "budget_name": "Utilities",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "28"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "27",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-14T12:00:00+00:00",
+            "amount": "94.50",
+            "description": "Groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "27"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "26",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-12T12:00:00+00:00",
+            "amount": "11.99",
+            "description": "Music subscription",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Entertainment",
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": "2",
+            "bill_name": "Music subscription",
+            "tags": [],
+            "transaction_journal_id": "26"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "25",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "transfer",
+            "date": "2026-11-09T12:00:00+00:00",
+            "amount": "300.00",
+            "description": "Savings transfer",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "2",
+            "destination_name": "Savings",
+            "category_name": null,
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "25"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "24",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-07T12:00:00+00:00",
+            "amount": "18.50",
+            "description": "Lunch",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Dining",
+            "budget_id": "2",
+            "budget_name": "Dining",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "24"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "23",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-05T12:00:00+00:00",
+            "amount": "65.00",
+            "description": "Internet",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Utilities",
+            "budget_id": "3",
+            "budget_name": "Utilities",
+            "bill_id": "1",
+            "bill_name": "Internet",
+            "tags": [],
+            "transaction_journal_id": "23"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "22",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-11-03T12:00:00+00:00",
+            "amount": "82.50",
+            "description": "Weekly groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "22"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "21",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "deposit",
+            "date": "2026-11-01T12:00:00+00:00",
+            "amount": "3200.00",
+            "description": "Salary",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "6",
+            "source_name": "Employer",
+            "destination_id": "1",
+            "destination_name": "Checking",
+            "category_name": null,
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "21"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "20",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-24T12:00:00+00:00",
+            "amount": "65.25",
+            "description": "Market groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "20"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "19",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-20T12:00:00+00:00",
+            "amount": "12.50",
+            "description": "Coffee and snack",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "3",
+            "source_name": "Cash wallet",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Dining",
+            "budget_id": "2",
+            "budget_name": "Dining",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "19"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "18",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-17T12:00:00+00:00",
+            "amount": "78.00",
+            "description": "Electricity",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Utilities",
+            "budget_id": "3",
+            "budget_name": "Utilities",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "18"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "17",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-14T12:00:00+00:00",
+            "amount": "94.50",
+            "description": "Groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "17"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "16",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-12T12:00:00+00:00",
+            "amount": "11.99",
+            "description": "Music subscription",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Entertainment",
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": "2",
+            "bill_name": "Music subscription",
+            "tags": [],
+            "transaction_journal_id": "16"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "15",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "transfer",
+            "date": "2026-10-09T12:00:00+00:00",
+            "amount": "300.00",
+            "description": "Savings transfer",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "2",
+            "destination_name": "Savings",
+            "category_name": null,
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "15"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "14",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-07T12:00:00+00:00",
+            "amount": "18.50",
+            "description": "Lunch",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Dining",
+            "budget_id": "2",
+            "budget_name": "Dining",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "14"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "13",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-05T12:00:00+00:00",
+            "amount": "65.00",
+            "description": "Internet",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Utilities",
+            "budget_id": "3",
+            "budget_name": "Utilities",
+            "bill_id": "1",
+            "bill_name": "Internet",
+            "tags": [],
+            "transaction_journal_id": "13"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "12",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-10-03T12:00:00+00:00",
+            "amount": "82.50",
+            "description": "Weekly groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "12"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "11",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "deposit",
+            "date": "2026-10-01T12:00:00+00:00",
+            "amount": "3200.00",
+            "description": "Salary",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "6",
+            "source_name": "Employer",
+            "destination_id": "1",
+            "destination_name": "Checking",
+            "category_name": null,
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "11"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "10",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-24T12:00:00+00:00",
+            "amount": "65.25",
+            "description": "Market groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "10"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "9",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-20T12:00:00+00:00",
+            "amount": "12.50",
+            "description": "Coffee and snack",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "3",
+            "source_name": "Cash wallet",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Dining",
+            "budget_id": "2",
+            "budget_name": "Dining",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "9"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "8",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-17T12:00:00+00:00",
+            "amount": "78.00",
+            "description": "Electricity",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Utilities",
+            "budget_id": "3",
+            "budget_name": "Utilities",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "8"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "7",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-14T12:00:00+00:00",
+            "amount": "94.50",
+            "description": "Groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "7"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "6",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-12T12:00:00+00:00",
+            "amount": "11.99",
+            "description": "Music subscription",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Entertainment",
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": "2",
+            "bill_name": "Music subscription",
+            "tags": [],
+            "transaction_journal_id": "6"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "5",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "transfer",
+            "date": "2026-09-09T12:00:00+00:00",
+            "amount": "300.00",
+            "description": "Savings transfer",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "2",
+            "destination_name": "Savings",
+            "category_name": null,
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "5"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "4",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-07T12:00:00+00:00",
+            "amount": "18.50",
+            "description": "Lunch",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Dining",
+            "budget_id": "2",
+            "budget_name": "Dining",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "4"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "3",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-05T12:00:00+00:00",
+            "amount": "65.00",
+            "description": "Internet",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "5",
+            "destination_name": "Service providers",
+            "category_name": "Utilities",
+            "budget_id": "3",
+            "budget_name": "Utilities",
+            "bill_id": "1",
+            "bill_name": "Internet",
+            "tags": [],
+            "transaction_journal_id": "3"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "2",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "withdrawal",
+            "date": "2026-09-03T12:00:00+00:00",
+            "amount": "82.50",
+            "description": "Weekly groceries",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "1",
+            "source_name": "Checking",
+            "destination_id": "4",
+            "destination_name": "Groceries and retail",
+            "category_name": "Groceries",
+            "budget_id": "1",
+            "budget_name": "Groceries",
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "2"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transactions",
+      "id": "1",
+      "attributes": {
+        "group_title": null,
+        "transactions": [
+          {
+            "type": "deposit",
+            "date": "2026-09-01T12:00:00+00:00",
+            "amount": "3200.00",
+            "description": "Salary",
+            "currency_code": "USD",
+            "currency_symbol": "$",
+            "currency_decimal_places": 2,
+            "source_id": "6",
+            "source_name": "Employer",
+            "destination_id": "1",
+            "destination_name": "Checking",
+            "category_name": null,
+            "budget_id": null,
+            "budget_name": null,
+            "bill_id": null,
+            "bill_name": null,
+            "tags": [],
+            "transaction_journal_id": "1"
+          }
+        ]
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "type": "budgets",
+      "id": "1",
+      "attributes": {
+        "name": "Groceries",
+        "active": true,
+        "auto_budget_type": "none"
+      }
+    },
+    {
+      "type": "budgets",
+      "id": "2",
+      "attributes": {
+        "name": "Dining",
+        "active": true,
+        "auto_budget_type": "none"
+      }
+    },
+    {
+      "type": "budgets",
+      "id": "3",
+      "attributes": {
+        "name": "Utilities",
+        "active": true,
+        "auto_budget_type": "none"
+      }
+    }
+  ],
+  "limits": {
+    "1": [
+      {
+        "type": "budget_limits",
+        "id": "1",
+        "attributes": {
+          "budget_id": "1",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "amount": "400.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-242.25"
+            }
+          ]
+        }
+      },
+      {
+        "type": "budget_limits",
+        "id": "2",
+        "attributes": {
+          "budget_id": "1",
+          "start": "2026-10-01",
+          "end": "2026-10-31",
+          "amount": "400.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-242.25"
+            }
+          ]
+        }
+      },
+      {
+        "type": "budget_limits",
+        "id": "3",
+        "attributes": {
+          "budget_id": "1",
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "amount": "400.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-242.25"
+            }
+          ]
+        }
+      }
+    ],
+    "2": [
+      {
+        "type": "budget_limits",
+        "id": "4",
+        "attributes": {
+          "budget_id": "2",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "amount": "200.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-31.00"
+            }
+          ]
+        }
+      },
+      {
+        "type": "budget_limits",
+        "id": "5",
+        "attributes": {
+          "budget_id": "2",
+          "start": "2026-10-01",
+          "end": "2026-10-31",
+          "amount": "200.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-31.00"
+            }
+          ]
+        }
+      },
+      {
+        "type": "budget_limits",
+        "id": "6",
+        "attributes": {
+          "budget_id": "2",
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "amount": "200.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-31.00"
+            }
+          ]
+        }
+      }
+    ],
+    "3": [
+      {
+        "type": "budget_limits",
+        "id": "7",
+        "attributes": {
+          "budget_id": "3",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "amount": "300.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-143.00"
+            }
+          ]
+        }
+      },
+      {
+        "type": "budget_limits",
+        "id": "8",
+        "attributes": {
+          "budget_id": "3",
+          "start": "2026-10-01",
+          "end": "2026-10-31",
+          "amount": "300.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-143.00"
+            }
+          ]
+        }
+      },
+      {
+        "type": "budget_limits",
+        "id": "9",
+        "attributes": {
+          "budget_id": "3",
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "amount": "300.00",
+          "currency_code": "USD",
+          "spent": [
+            {
+              "currency_code": "USD",
+              "sum": "-143.00"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "bills": [
+    {
+      "type": "bills",
+      "id": "1",
+      "attributes": {
+        "name": "Internet",
+        "amount_min": "65.00",
+        "amount_max": "65.00",
+        "currency_code": "USD",
+        "date": "2026-09-05T12:00:00+00:00",
+        "repeat_freq": "monthly",
+        "skip": 0,
+        "active": true,
+        "next_expected_match": "2026-12-05"
+      }
+    },
+    {
+      "type": "bills",
+      "id": "2",
+      "attributes": {
+        "name": "Music subscription",
+        "amount_min": "11.99",
+        "amount_max": "11.99",
+        "currency_code": "USD",
+        "date": "2026-09-12T12:00:00+00:00",
+        "repeat_freq": "monthly",
+        "skip": 0,
+        "active": true,
+        "next_expected_match": "2026-12-12"
+      }
+    }
+  ],
+  "piggy-banks": [
+    {
+      "type": "piggy_banks",
+      "id": "1",
+      "attributes": {
+        "name": "Emergency fund",
+        "target_amount": "5000.00",
+        "current_amount": "1500.00",
+        "start_date": "2026-09-01",
+        "target_date": "2027-06-30",
+        "currency_code": "USD",
+        "accounts": [
+          {
+            "account_id": "2",
+            "name": "Savings",
+            "current_amount": "1500.00"
+          }
+        ],
+        "active": true
+      }
+    }
+  ]
+}

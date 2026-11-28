@@ -1,0 +1,188 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-destructive: var(--destructive);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-card: var(--card-shadow);
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --background: #f8f9fc;
+  --foreground: #171923;
+  --card: #ffffff;
+  --muted: #eef0f5;
+  --muted-foreground: #53596a;
+  --border: #dfe2ea;
+  --input: #858b9b;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --ring: #4f46e5;
+  --accent: #eeedff;
+  --accent-foreground: #4338ca;
+  --success: #126c4c;
+  --success-surface: #e5f4eb;
+  --destructive: #a72d43;
+  --destructive-surface: #fce9ed;
+  --warning: #80500a;
+  --warning-surface: #fff1d7;
+  --card-shadow: 0 2px 8px rgb(23 25 35 / 0.035);
+  --overlay: rgb(12 14 20 / 0.48);
+}
+/* A separate palette, not a filter or inversion. The same tokens work in scoped previews. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --background: #101116;
+    --foreground: #f4f5f9;
+    --card: #1a1c24;
+    --muted: #242733;
+    --muted-foreground: #a0a5b5;
+    --border: #30333e;
+    --input: #777d90;
+    --primary: #a5b4fc;
+    --primary-foreground: #101116;
+    --ring: #a5b4fc;
+    --accent: #292c49;
+    --accent-foreground: #c1c9ff;
+    --success: #86d7b1;
+    --success-surface: #20392f;
+    --destructive: #f6a4af;
+    --destructive-surface: #402630;
+    --warning: #f2c17d;
+    --warning-surface: #3b3021;
+    --card-shadow: 0 2px 8px rgb(0 0 0 / 0.10);
+    --overlay: rgb(0 0 0 / 0.64);
+  }
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101116;
+  --foreground: #f4f5f9;
+  --card: #1a1c24;
+  --muted: #242733;
+  --muted-foreground: #a0a5b5;
+  --border: #30333e;
+  --input: #777d90;
+  --primary: #a5b4fc;
+  --primary-foreground: #101116;
+  --ring: #a5b4fc;
+  --accent: #292c49;
+  --accent-foreground: #c1c9ff;
+  --success: #86d7b1;
+  --success-surface: #20392f;
+  --destructive: #f6a4af;
+  --destructive-surface: #402630;
+  --warning: #f2c17d;
+  --warning-surface: #3b3021;
+  --card-shadow: 0 2px 8px rgb(0 0 0 / 0.10);
+  --overlay: rgb(0 0 0 / 0.64);
+}
+/* Keep the T0.3 connection screen compatible with the new tokens. */
+:root, [data-theme] {
+  --connection-surface: var(--card);
+  --connection-success: var(--success);
+  --connection-error: var(--destructive);
+  --connection-warning: var(--warning);
+}
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+::selection { background: var(--accent); color: var(--accent-foreground); }
+.money-text { font-variant-numeric: tabular-nums lining-nums; }
+.ledgerly-overlay::backdrop { background: var(--overlay); }
+.ledgerly-overlay[open] { animation: reveal 180ms ease-out; }
+@keyframes reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Keep mobile navigation above the device's home indicator. */
+.ledgerly-mobile-nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+
+/* Desktop shell: explicit tracks and a compact, independently scrolling sidebar. */
+@media (min-width: 64rem) {
+  .ledgerly-workspace {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+  .ledgerly-workspace[data-sidebar="collapsed"] {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+}
+/* Slim, theme-aware scrollbars on the page and nested scrolling regions. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: var(--input); border-radius: 999px; }
+  *::-webkit-scrollbar-corner { background: transparent; }
+}
+.ledgerly-sidebar-scroll { overscroll-behavior-y: contain; }
+/* Keep keyboard focus and anchor navigation below the sticky top bar. */
+html { scroll-padding-top: calc(var(--ledgerly-header-height, 0px) + 12px); }
+
+
+/* T4.2: shared visual refinement. Keep native form semantics and browser fallback. */
+:root { --control-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+.ledgerly-workspace main { min-width: 0; }
+.ledgerly-workspace main h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.035em; }
+.money-text { overflow-wrap: anywhere; }
+[data-slot="button"] { cursor: pointer; }
+[data-slot="button"]:disabled { cursor: not-allowed; }
+[data-slot="input"], [data-slot="select"] { box-shadow: var(--control-shadow); }
+[data-slot="input"]:focus-visible, [data-slot="select"]:focus-visible { border-color: var(--ring); }
+.ledgerly-topbar { background: var(--background); }
+.ledgerly-nav-link[aria-current] { position: relative; }
+.ledgerly-nav-link[aria-current]::before {
+  content: ""; position: absolute; inset-block: 9px; inset-inline-start: 0;
+  width: 3px; border-radius: 999px; background: var(--primary);
+}
+.ledgerly-overlay { overscroll-behavior: contain; scrollbar-gutter: stable; }
+.ledgerly-editor { scroll-padding-bottom: 11rem; }
+.ledgerly-overlay[open] { animation: reveal 180ms ease-out; }
+@media (max-width: 639px) {
+  .ledgerly-overlay { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+}
+/* The enhanced picker remains a real select, including labels, keyboard and form submission. */
+@supports (appearance: base-select) {
+  [data-slot="select"], [data-slot="select"]::picker(select) { appearance: base-select; }
+  [data-slot="select"] { align-items: center; }
+  [data-slot="select"]::picker-icon { display: none; }
+  [data-slot="select"]::picker(select) {
+    color: var(--foreground); background: var(--card); border: 1px solid var(--input);
+    border-radius: 12px; padding: 4px; margin-block: 5px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); max-height: min(320px, 60dvh); overflow: auto;
+  }
+  [data-slot="select"] option { padding: 9px 12px; border-radius: 7px; min-height: 36px; gap: 8px; }
+  [data-slot="select"] option:checked { color: var(--accent-foreground); background: var(--accent); }
+  [data-slot="select"] option:hover, [data-slot="select"] option:focus-visible { background: var(--muted); color: var(--foreground); }
+}
+@media (forced-colors: active) {
+  .ledgerly-nav-link[aria-current] { outline: 1px solid Highlight; }
+  :focus-visible { outline-color: Highlight; }
+}

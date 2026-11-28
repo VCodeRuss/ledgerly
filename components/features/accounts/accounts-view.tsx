@@ -1,0 +1,35 @@
+"use client";
+import Link from "next/link";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { ChevronRight, Wallet } from "lucide-react";
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Toast, useToast } from "@/components/ui/toast";
+import { accountLabels, groupAccounts } from "@/lib/firefly/accounts-model";
+import { loadAccounts, nextPage } from "@/lib/firefly/accounts-api";
+import { WindowedList } from "./windowed-list";
+import { AccountFormSheet } from "./account-form";
+import { AccountIcon, AccountValue, ErrorCard, ListSkeleton, More } from "./shared";
+
+export function AccountsView({ demo }: { demo: boolean }) {
+  const query = useInfiniteQuery({ queryKey: ["accounts", "list"], queryFn: ({ pageParam, signal }) => loadAccounts(pageParam, signal), initialPageParam: 1, getNextPageParam: nextPage });
+  const [archived, setArchived] = useState(false);
+  const toast = useToast();
+  const items = query.data?.pages.flatMap(p => p.items) ?? [];
+  const groups = groupAccounts(items.filter(a => archived ? a.active === false : a.active !== false));
+  const create = !demo ? <AccountFormSheet onSaved={a => toast.show({ title: "Account created", description: a.name, tone: "success" })} /> : undefined;
+  return <div className="mx-auto max-w-6xl space-y-6">
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-[28px] font-semibold tracking-tight sm:text-[40px]">Accounts</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">See your accounts and current balances.</p></div>{create}</header>
+    {demo && <p className="text-sm text-muted-foreground">Demo mode · Read-only. Connect to make changes.</p>}
+    <Toast message={toast.message} onDismiss={toast.dismiss} />
+    <div className="flex items-center justify-between gap-3 border-b border-border" role="group" aria-label="Account status">{[false,true].map(v => <button key={String(v)} type="button" aria-pressed={archived === v} onClick={() => setArchived(v)} className={`min-h-11 border-b-2 px-3 text-sm font-medium ${archived === v ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{v ? "Archived" : "Active"}</button>)}<span className="ml-auto text-xs text-muted-foreground">Balances by currency</span></div>
+    {query.isPending ? <ListSkeleton /> : query.isError && !query.data ? <ErrorCard error={query.error} retry={() => query.refetch()} /> : <>
+      {!groups.some(g => g.items.length) && <EmptyState icon={Wallet} title={archived ? "No archived accounts" : "No accounts to display"} description={query.hasNextPage ? "More accounts may be available on the next page." : archived ? "Archived accounts will appear here." : "Create an account to get started."} />}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">{groups.filter(g => g.items.length).map(g => <Card key={g.type} className="min-w-0"><div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">{accountLabels[g.type]}</h2><Badge>{g.items.length} loaded</Badge></div><div className="mt-4"><WindowedList items={g.items} itemKey={a => a.id} label={`${accountLabels[g.type]} accounts`} render={a => <Link href={`/accounts/${encodeURIComponent(a.id)}`} className="flex min-w-0 items-center gap-3 rounded-lg py-4 hover:bg-muted/60 focus-visible:outline-ring"><AccountIcon account={a} /><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{a.name}</p><p className="mt-1 text-xs text-muted-foreground">{a.currency.code ?? "Currency unavailable"}{a.role === "savingAsset" ? " · Savings" : a.role === "cashWalletAsset" ? " · Cash wallet" : a.role === "ccAsset" ? " · Credit card" : ""}</p></div><div className="max-w-[48%] text-right"><AccountValue value={a.currentBalance} currency={a.currency} /></div><ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></Link>} /></div></Card>)}</div>
+      {query.isFetchNextPageError && <p role="alert" className="text-sm text-destructive">Could not load the next page.</p>}
+      <More hasMore={query.hasNextPage} loading={query.isFetchingNextPage} failed={query.isFetchNextPageError} load={() => { void query.fetchNextPage(); }} />
+    </>}
+  </div>;
+}

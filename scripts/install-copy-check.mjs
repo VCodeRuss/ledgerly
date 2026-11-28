@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const path = new URL("../package.json", import.meta.url);
+const pkg = JSON.parse(readFileSync(path,"utf8"));
+const command = "node scripts/check-user-copy.mjs";
+pkg.scripts ??= {};
+pkg.scripts["check:copy"] = command;
+const previous = pkg.scripts.prebuild;
+if (!previous?.includes(command)) pkg.scripts.prebuild = previous ? `${previous} && ${command}` : command;
+writeFileSync(path,JSON.stringify(pkg,null,2)+"\n");
+console.log("Copy check registered as check:copy and prebuild. Other package settings preserved.");

@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { mapSubscriptionDetail } from "../lib/firefly/mappers/subscriptions";
+import { dueInfo, initialSubscription, scheduleLabel, subscriptionBody, subscriptionRange, subscriptionUpdateBody, validateSubscription } from "../lib/firefly/subscriptions-model";
+import { demoOrigin } from "../mocks/handlers";
+const today="2026-11-28",range=subscriptionRange(today);
+const raw={type:"bills",id:"1",attributes:{name:"Internet",amount_min:"65.00",amount_max:"80.00",currency_code:"USD",date:"2026-01-05T00:00:00+08:00",repeat_freq:"monthly",skip:0,active:true,notes:null,next_expected_match:"2026-12-05T00:00:00+08:00"}};
+const form={...initialSubscription(today,"USD"),name:"Internet",minimum:"65.00",maximum:"80.00"};
+describe("T3.1 subscriptions",()=>{
+  it("preserves amount ranges and expected dates",()=>{const bill=mapSubscriptionDetail({...raw,attributes:{...raw.attributes,pay_dates:["2026-11-05","2026-12-05"],end_date:"2027-01-05"}});expect(bill).toMatchObject({minimumAmount:"65.00",maximumAmount:"80.00",expectedDates:["2026-11-05","2026-12-05"],endDate:"2027-01-05"});expect(dueInfo(bill,today,range)).toEqual({status:"Overdue",date:"2026-11-05"});});
+  it("classifies due today and upcoming using server dates",()=>{expect(dueInfo(mapSubscriptionDetail(raw),today,range).status).toBe("Upcoming");expect(dueInfo(mapSubscriptionDetail({...raw,attributes:{...raw.attributes,pay_dates:[today]}}),today,range).status).toBe("Due today");});
+  it("does not invent due dates for empty schedules or inactive records",()=>{expect(dueInfo(mapSubscriptionDetail({...raw,attributes:{...raw.attributes,pay_dates:[]}}),today,range).status).toBe("No due date in range");expect(dueInfo(mapSubscriptionDetail({...raw,attributes:{...raw.attributes,active:false}}),today,range).status).toBe("Inactive");});
+  it("does not show dates after a subscription ends",()=>{expect(dueInfo(mapSubscriptionDetail({...raw,attributes:{...raw.attributes,end_date:"2026-11-01",pay_dates:["2026-12-05"]}}),today,range).status).toBe("Ended");});
+  it("uses an explicit bounded window and readable interval",()=>{expect(range).toEqual({start:"2026-08-30",end:"2026-12-28"});expect(scheduleLabel("monthly",1)).toBe("Every 2 months");});
+  it("validates amount ranges without floating point conversion",()=>{expect(validateSubscription({...form,minimum:"9007199254740993.13",maximum:"9007199254740993.12"}).maximum).toBeTruthy();expect(validateSubscription({...form,minimum:"0"}).minimum).toBeTruthy();expect(validateSubscription({...form,date:"2026-02-30",skip:"32"})).toMatchObject({date:expect.any(String),skip:expect.any(String)});});
+  it("creates a schema-shaped write payload without inferred payments",()=>{expect(subscriptionBody(form)).toEqual({name:"Internet",currency_code:"USD",amount_min:"65.00",amount_max:"80.00",date:today,repeat_freq:"monthly",skip:0,active:true,notes:null});});
+  it("retains the existing timestamp on an unrelated edit",()=>{const bill=mapSubscriptionDetail(raw);const body=subscriptionUpdateBody({...initialSubscription(today,"USD",bill),name:"New name"},bill);expect(body.date).toBe(raw.attributes.date);expect(body).not.toHaveProperty("currency_code");expect(body).not.toHaveProperty("pay_dates");expect(body).not.toHaveProperty("end_date");});
+  it("serves paginated linked transactions in demo mode",async()=>{const response=await fetch(`${demoOrigin}/bills/1/transactions?page=1&limit=1`);expect(response.status).toBe(200);const data=await response.json();expect(data.meta.pagination.per_page).toBe(1);expect(data.meta.pagination.total).toBe(3);expect(data.data).toHaveLength(1);expect(data.data[0].attributes.transactions.some((s:{bill_id:string|null})=>s.bill_id==="1")).toBe(true);});
+});

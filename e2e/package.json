@@ -1,0 +1,12 @@
+{
+  "name": "ledgerly-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs",
+    "install:browser": "playwright install chromium",
+    "test:fixture": "node --test fixture.test.mjs"
+  },
+  "devDependencies": { "@playwright/test": "1.60.0" }
+}

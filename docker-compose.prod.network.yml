@@ -1,0 +1,10 @@
+# Optional overlay for an already existing Firefly III Docker network.
+# Never creates, removes, or replaces that network or any backend service.
+services:
+  ledgerly:
+    networks:
+      - firefly_existing
+networks:
+  firefly_existing:
+    external: true
+    name: ${LEDGERLY_FIREFLY_NETWORK:?Set the name of the existing Firefly III network in .env.prod}
