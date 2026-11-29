@@ -17,6 +17,12 @@
 !scripts/
 scripts/**
 !scripts/check-user-copy.mjs
+!scripts/collect-license-notices.mjs
+!LICENSE
+!COPYRIGHT.md
+!THIRD-PARTY-NOTICES.md
+!licenses/
+!licenses/**
 # Never allow private files, local data, or generated caches even inside inputs.
 **/.env*
 **/.git

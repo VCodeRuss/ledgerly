@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS dependencies
+FROM node:22-trixie-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --engine-strict --no-audit --no-fund
 
-FROM node:22-bookworm-slim AS builder
+FROM node:22-trixie-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 LEDGERLY_STANDALONE=1 DEMO=0
 COPY --from=dependencies /app/node_modules ./node_modules
@@ -12,16 +12,32 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 # The build is independent of any running Firefly III installation.
 RUN --network=none npm run build
+RUN --network=none node scripts/collect-license-notices.mjs /app /app/.release-notices
 
-FROM node:22-bookworm-slim AS runtime
+# Use a clean matching Debian base so npm/Yarn are never included in runtime layers.
+FROM debian:trixie-slim AS runtime
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends ca-certificates libstdc++6 libatomic1 && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd --gid 1000 node && useradd --uid 1000 --gid node --create-home --shell /usr/sbin/nologin node
+COPY --from=builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=builder /usr/local/LICENSE /usr/share/doc/ledgerly/node-LICENSE.txt
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 DEMO=0 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+# Retain project and upstream attribution and installed package notices.
+COPY --from=builder /app/LICENSE /app/COPYRIGHT.md /app/THIRD-PARTY-NOTICES.md /usr/share/doc/ledgerly/
+COPY --from=builder /app/licenses/ /usr/share/doc/ledgerly/licenses/
+COPY --from=builder /app/lib/firefly/generated/UPSTREAM.md /usr/share/doc/ledgerly/firefly-api-UPSTREAM.md
+COPY --from=builder /app/.release-notices/ /usr/share/doc/ledgerly/npm/
 # Fail the build if private environment files or the Ledgerly seed are traced.
-RUN test ! -e /app/scripts/seed.mjs && \
+RUN node --version && \
+    test ! -e /usr/local/lib/node_modules/npm && ! command -v npm && ! command -v yarn && \
+    test ! -e /app/scripts/seed.mjs && \
     test -z "$(find /app -type f \( -name '.env' -o -name '.env.*' \) -print -quit)" && \
     mkdir -p /app/.next/cache && chown node:node /app/.next/cache
 USER node
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=8s --start-period=30s --retries=3 CMD ["node", "-e", "const http=require('node:http'); const req=http.get({hostname:'127.0.0.1',port:3000,path:'/',headers:{Host:new URL(process.env.LEDGERLY_ORIGIN || 'http://localhost:3000').host}},res=>{res.resume();process.exit(res.statusCode===200?0:1)});req.on('error',()=>process.exit(1));req.setTimeout(5000,()=>{req.destroy();process.exit(1)})"]
 CMD ["node", "server.js"]
