@@ -1,12 +1,13 @@
 # Changelog
 
-## 1.0.1 — pending publication
+## 1.0.1
 
 - Add a security reporting policy and issue templates with privacy guidance.
 - Include project license, upstream attribution and installed npm license notices in the production image.
 - Add release privacy and image review guidance.
 - Use a Debian 13 runtime with available OS updates, no npm/Yarn in the runtime, and a host-aware container health check. Local hardened image build and non-root/demo-off checks passed.
-- Add a tag-triggered GitHub Actions workflow for AMD64 and ARM64 container images. Publication and image-only installation testing are pending.
+- Add a tag-triggered GitHub Actions workflow for AMD64 and ARM64 container images.
+- Simplify installation documentation with a version-pinned GHCR Compose example, demo screenshots and expandable production guidance. The registry build and image-only installation are separate release verification steps.
 
 ## 1.0.0 — initial source release
 

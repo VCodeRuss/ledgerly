@@ -1,116 +1,157 @@
 # Ledgerly
 
-Ledgerly is a self-hosted Next.js frontend for an existing, unmodified Firefly III server. Firefly III is the source of truth for financial data and accounting. The frontend uses its REST API and has no database of its own. The development and owner-tested backend baseline is Firefly III 6.7.8 (REST API v1). Compatibility with other versions is not established. Ledgerly is an independent project and is not affiliated with or endorsed by Firefly III. See `SPEC.md` (revision 1.3) for scope and acceptance criteria.
+**A modern, self-hosted web interface for Firefly III.**
 
-## Release status
+Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a consistent light and dark interface. Manage your finances through the Firefly III REST API while keeping your existing accounts, transactions and database. Ledgerly has no financial database of its own; Firefly III remains responsible for accounting and balances.
 
-Version **1.0.0** is Ledgerly’s initial source-release version. The owner’s Windows clean-checkout run on 28 November 2026 passed all 12 automated Chromium scenarios against isolated synthetic fixtures (1.1 minutes). This is not certification of stock Firefly III accounting, Docker deployment or every browser. See [release notes](RELEASE-NOTES.md), [release gate](RELEASE-CHECKLIST.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
+> Ledgerly is an unofficial, independent project and is not affiliated with or endorsed by Firefly III. **An existing Firefly III installation is required.** Tested backend: **Firefly III 6.7.8** (REST API v1). Back up your Firefly III installation before trying any new frontend; start with a disposable instance if possible.
 
-Ledgerly covers accounts, transactions, categories/tags, budgets, subscriptions, goals, recurring schedules, rules, reports and currency management. Firefly III remains the authority for balances and transaction effects. Native-currency net worth is not combined across currencies; when native summaries cannot be verified, Ledgerly labels its account-balance fallback separately. Bank import uses the separately installed Data Importer; backend administration, exchange-rate administration, backups and restore stay in Firefly III or its native tooling. Automated budget setup/rollover, reconciliation, receipt attachments and full transaction export are deferred (report CSV export remains in scope).
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/vincetadeo/ledgerly/releases) · [Docker package](https://github.com/vincetadeo/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/vincetadeo/ledgerly/issues)
 
-## License
+## Screenshots
 
-Ledgerly’s original code is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). See [copyright and license scope](COPYRIGHT.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [vendored Firefly API provenance](lib/firefly/generated/UPSTREAM.md). Upstream and other third-party material retains its applicable terms and notices. Ledgerly is provided without warranty as described in the license.
+| Light mode | Dark mode |
+| --- | --- |
+| [![Ledgerly dashboard in light mode](docs/screenshots/dashboard-desktop-light.png)](docs/screenshots/dashboard-desktop-light.png) | [![Ledgerly dashboard in dark mode](docs/screenshots/dashboard-desktop-dark.png)](docs/screenshots/dashboard-desktop-dark.png) |
 
-The first release is intended for source distribution with local Docker build instructions, not a prebuilt registry image or a hosted public instance. Before distributing compiled assets or a container image, or operating a remote service, review the applicable notices and corresponding-source obligations, including access to the exact deployed source for remote users as required. A public deployment must identify the exact corresponding source and provide the required notices and source access. Private configuration, tokens and financial records must never be published. See the release gate for current acceptance status.
+<details>
+<summary>Mobile screenshots</summary>
 
-## Production with Docker
+| Light mode | Dark mode |
+| --- | --- |
+| ![Ledgerly mobile dashboard in light mode](docs/screenshots/dashboard-mobile-light.png) | ![Ledgerly mobile dashboard in dark mode](docs/screenshots/dashboard-mobile-dark.png) |
 
-Requirements: Docker Desktop (Linux containers, Compose v2 / BuildKit), an existing reachable Firefly III installation, and a clean copy of the complete Ledgerly source including `package-lock.json` and `lib/firefly/generated/`. Node.js 22.12+ is required on the host for the optional configuration initializer and local checks; no host npm installation is necessary for Docker. Docker needs internet access to fetch the base image and locked npm dependencies. Run all commands from the directory containing `package.json` and `Dockerfile`.
+</details>
 
-The production project is named `ledgerly-prod`; it contains only Ledgerly. It does not install, start, stop, upgrade, migrate, reseed or back up Firefly III or its database. The only published port is Ledgerly's web port, bound to host loopback by default. The runtime contains the Next.js standalone server, its traced dependencies and static assets, not a development source tree. The Docker build opts into standalone output; existing local `npm run dev`, `npm run build` and `npm start` workflows remain unchanged. Demo mode is forced off in production Compose. No seed script is sent to the build or copied into the runtime.
+All screenshots use fictional demo data.
 
-### 1. Configure a private environment
+## Quick start with Docker
 
-Choose one networking option. Keep `.env.prod` private, outside Git and archives. The initializer creates it only if absent, generates a random 64-character hexadecimal session key and never rewrites existing configuration. Do not copy `.env.local` or `.env.dev` into the image, or use any of your real financial data for testing. `.env.example` describes the supported options and contains no usable secret.
+You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64; the versioned image below requires the v1.0.1 package to be published first.
 
-**A. Windows Docker Desktop with a host-accessible Firefly III**
+### 1. Create `compose.yaml`
 
-```powershell
-node scripts/init-prod-env.mjs
-$prod = @('--env-file', '.env.prod', '-f', 'docker-compose.prod.yml')
+In a new, empty directory, save this file:
+
+```yaml
+services:
+  ledgerly:
+    image: ghcr.io/vincetadeo/ledgerly:1.0.1
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${LEDGERLY_PORT:-3001}:3000"
+    environment:
+      NODE_ENV: production
+      DEMO: "0"
+      LEDGERLY_SESSION_SECRET: ${LEDGERLY_SESSION_SECRET:?Set a private session secret in .env}
+      LEDGERLY_ORIGIN: ${LEDGERLY_ORIGIN:-http://127.0.0.1:3001}
+      FIREFLY_URL: ${FIREFLY_URL:?Set your Firefly III URL in .env}
+      FIREFLY_PUBLIC_URL: ${FIREFLY_PUBLIC_URL:?Set the browser-facing Firefly III URL in .env}
+      DATA_IMPORTER_URL: ${DATA_IMPORTER_URL:-}
 ```
 
-Review `.env.prod` locally in an editor. The generated settings are `LEDGERLY_ORIGIN=http://127.0.0.1:3001`, `LEDGERLY_PORT=3001`, `FIREFLY_URL=http://host.docker.internal:8080`, `FIREFLY_PUBLIC_URL=http://localhost:8080`, and an empty `DATA_IMPORTER_URL`. Adjust the addresses for your existing backend. `FIREFLY_URL` is server-to-server; `FIREFLY_PUBLIC_URL` is the exact browser-facing address shown on the Connect screen. Do not use `localhost` for the upstream inside the Ledgerly container: that points back to Ledgerly itself. Docker Desktop provides `host.docker.internal`; a loopback-only published Firefly III port might not be reachable through it. Use option B if so; do not expose the backend more broadly to fix connectivity.
+### 2. Create `.env`
 
-**B. Shared Docker network (recommended for the existing disposable Windows stack)**
+Save this in the same directory. Replace `REPLACE_WITH_GENERATED_SECRET` with a new, private 64-character hexadecimal string and adjust the Firefly addresses to your setup.
 
-Ensure your existing Firefly III and MariaDB services are already running using your normal launcher. Inspect the existing network without changing it:
-
-```powershell
-docker network inspect ledgerly-dev_default --format '{{.Name}}'
-node scripts/init-prod-env.mjs --dev-network
-$prod = @('--env-file', '.env.prod', '-f', 'docker-compose.prod.yml', '-f', 'docker-compose.prod.network.yml')
+```dotenv
+LEDGERLY_SESSION_SECRET=REPLACE_WITH_GENERATED_SECRET
+LEDGERLY_ORIGIN=http://127.0.0.1:3001
+LEDGERLY_PORT=3001
+FIREFLY_URL=http://host.docker.internal:8080
+FIREFLY_PUBLIC_URL=http://localhost:8080
 ```
 
-The `--dev-network` initializer sets `FIREFLY_URL=http://firefly:8080` and `LEDGERLY_FIREFLY_NETWORK=ledgerly-dev_default`; the public URL remains `http://localhost:8080`. This matches the provided `docker-compose.dev.yml`. If `.env.prod` already exists, review the settings and explicitly select this upstream/network yourself if necessary; the initializer will not change the file. For another existing installation, use its actual network name and Firefly service DNS name. The overlay attaches Ledgerly to that external network; it does not create or remove the network. Use the same `$prod` arguments for all subsequent commands, including stop/restart. On a new PowerShell session recreate the appropriate `$prod` variable.
+Generate the secret locally using **one** of these commands. Copy the generated value into `.env` privately; keep the same value across restarts.
 
-**Configuration notes:** Compose shell environment variables take precedence over the env file. Check for conflicting `LEDGERLY_SESSION_SECRET`, `LEDGERLY_ORIGIN`, `LEDGERLY_PORT`, `FIREFLY_URL`, `FIREFLY_PUBLIC_URL`, `DATA_IMPORTER_URL` and `LEDGERLY_FIREFLY_NETWORK` values in your shell; use a clean shell without conflicting overrides. Do not print the secret or share `docker compose config` output or container environment dumps. Only the explicit settings in the production Compose environment are injected at runtime; it does not pass `FIREFLY_TOKEN`, backend credentials or the whole env file. The existing non-container managed-token mode is not enabled by this deployment. Keep the same session secret, trusted upstream and browser origin across restarts to preserve an unexpired browser session. Changing the secret or upstream requires reconnecting. A browser session lasts up to seven days. On Windows, restrict access to the private env file via your user account's ACLs; on Unix keep it owner-readable only.
+Linux / macOS (OpenSSL):
 
-### 2. Build and start
-
-If the development Ledgerly service is already using port 3001, stop **only** that service, leaving Firefly III, MariaDB, the network and all volumes intact:
-
-```powershell
-docker compose --env-file .env.dev -f docker-compose.dev.yml stop ledgerly
+```sh
+openssl rand -hex 32
 ```
 
-If your launcher instead started a native Node server, stop that server normally (Ctrl+C in its terminal). Skip the development stop command on other installations. Confirm the configured upstream is the disposable instance for acceptance testing. Do not run seed or migration commands. In the same PowerShell session as step 1:
+Windows PowerShell:
 
 ```powershell
-docker compose @prod config --quiet
-docker compose @prod config --services
-docker compose @prod build ledgerly
-docker compose @prod up -d --no-build ledgerly
-docker compose @prod ps
-docker compose @prod logs --tail 60 ledgerly
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+[BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
 ```
 
-Stop on any command failure. `config --services` should list only `ledgerly`. Wait until the service is running and healthy (the healthcheck checks only the local Connect page, not Firefly authentication). Open exactly `http://127.0.0.1:3001` for the default setup. The strict host validation deliberately rejects different hostnames, including `localhost:3001`, unless configured. Use the prefilled public Firefly address and your existing disposable instance's Personal Access Token, entered only in the Connect form. Do not paste it in chat, commands or screenshots. Connect and open the dashboard; confirm the backend version and existing records.
+The example addresses work on Docker Desktop when Firefly III is reachable via the host's port 8080. For a remote backend, use its reachable HTTP(S) address; for Firefly III on the same Docker network or a Linux host, see the networking instructions below. `FIREFLY_URL` is the server-to-server address; `FIREFLY_PUBLIC_URL` is the browser-facing address. **Do not put your PAT in this file.** Keep `.env` out of source control and restrict access to it.
 
-If connection fails, confirm the upstream from inside the running container using an unauthenticated read of the backend's root URL (no PAT or financial data):
+### 3. Start Ledgerly
 
-```powershell
-docker compose @prod exec -T ledgerly node -e "fetch(process.env.FIREFLY_URL,{redirect:'manual'}).then(r=>console.log('Upstream HTTP status:',r.status)).catch(()=>{console.error('Upstream unreachable');process.exitCode=1})"
+```sh
+docker compose up -d
+docker compose ps
 ```
 
-An HTTP response demonstrates reachability only, not successful API authentication. An upstream using a different base path or HTTPS must have a valid URL and trusted certificate. If Windows host routing fails, use the shared network option instead. Never disable TLS verification.
+Open **[http://127.0.0.1:3001](http://127.0.0.1:3001)** once the container is healthy. Enter your Firefly III PAT in Ledgerly's Connect screen. Create one in your existing Firefly III profile if you don't already have one.
 
-### 3. Restart, update and stop
+That's it. Ledgerly connects to your existing installation; it does not install Firefly III, migrate its database or seed data.
 
-```powershell
-docker compose @prod restart ledgerly
-docker compose @prod ps
-```
+To stop Ledgerly, run `docker compose stop`. To start it again, run `docker compose up -d`.
 
-Reload the same browser after the service becomes healthy. The session is encrypted in a browser cookie; there is no Ledgerly data volume to restore. A normal restart retains existing financial records because they reside in Firefly III.
+## Features
 
-If you explicitly change `.env.prod`, recreate Ledgerly to apply the new environment (a simple restart does not reload it):
+- Responsive dashboard and navigation, light and dark themes.
+- Accounts, income, expenses, split transactions and transfers.
+- Multi-currency transfers, custom currency management and per-currency net worth.
+- Categories, tags, budgets, subscriptions and savings goals.
+- Recurring transaction schedules, rules, reports and report CSV export.
+- Optional link to the separately installed Firefly III Data Importer.
+- Docker deployment with demo mode disabled by default and non-root runtime.
 
-```powershell
-docker compose @prod up -d --no-build --force-recreate ledgerly
-```
+## Advanced setup and documentation
 
-For an approved source update, preserve `.env.prod` and rebuild only Ledgerly:
+<details>
+<summary><strong>Networking, production deployment and HTTPS</strong></summary>
 
-```powershell
-docker compose @prod build ledgerly
-docker compose @prod up -d --no-build ledgerly
-```
+### Connecting to an existing Firefly III
 
-Stop, or remove only the Ledgerly production container and its private Compose network, with:
+- **Docker Desktop (Windows/macOS):** `host.docker.internal` refers to the host. `localhost` inside a container refers to the container itself. A Firefly port bound only to host loopback may not be reachable from Docker Desktop; prefer a shared network instead of exposing Firefly III more broadly.
+- **Linux Docker Engine:** when the upstream runs on the host, add the following under the `ledgerly` service and use `http://host.docker.internal:8080` in `FIREFLY_URL`. The host service must listen on an interface reachable from Docker, not only loopback.
 
-```powershell
-docker compose @prod stop ledgerly
-# Optional removal of the Ledgerly-only production project:
-docker compose @prod down
-```
+  ```yaml
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+  ```
 
-Neither command removes the external Firefly network or volumes. Never use `down -v`, volume pruning, a Firefly upgrade or a database migration as part of this procedure. If returning to the existing development service, first stop production to release port 3001, then use your existing launcher (or `docker compose --env-file .env.dev -f docker-compose.dev.yml up -d --no-deps ledgerly`).
+- **Existing Docker network:** attach Ledgerly to the same existing network as Firefly III. Identify its actual network name and Firefly service name using `docker network ls` and your Firefly III Compose file. Add the service-level `networks` entry and the top-level `networks` entry below to your existing `compose.yaml` (keep all other settings).
 
-### HTTPS and security
+  ```yaml
+  services:
+    ledgerly:
+      networks:
+        - firefly_existing
+  networks:
+    firefly_existing:
+      external: true
+      name: ${LEDGERLY_FIREFLY_NETWORK:?Set your existing Docker network name}
+  ```
 
-Loopback HTTP is permitted only for local use. For non-loopback access, terminate HTTPS at a trusted reverse proxy on the host and set `LEDGERLY_ORIGIN` to the exact public HTTPS origin (including a nonstandard port if used), e.g. `https://ledgerly.example.invalid`. Keep the Ledgerly port bound to loopback; configure the host reverse proxy to forward to `http://127.0.0.1:3001`. Example Nginx location inside an already configured TLS virtual host:
+  Update `.env` with your real network and service DNS names. For example, Ledgerly's disposable development stack uses:
+
+  ```dotenv
+  LEDGERLY_FIREFLY_NETWORK=ledgerly-dev_default
+  FIREFLY_URL=http://firefly:8080
+  FIREFLY_PUBLIC_URL=http://localhost:8080
+  ```
+
+  The external network already exists; Ledgerly will not create or remove it. Do not copy the example network name unless it matches your installation.
+
+- **Remote Firefly III:** set `FIREFLY_URL` to its reachable HTTPS base URL and `FIREFLY_PUBLIC_URL` to its browser-facing URL. Do not append `/api/v1` or embed credentials, query strings or fragments. Use a trusted certificate.
+
+### Access from another device or domain
+
+The quick start deliberately publishes only the Ledgerly web port on host loopback. HTTP is allowed for loopback access only. For remote access, use a trusted HTTPS reverse proxy, set `LEDGERLY_ORIGIN` to the exact browser-facing HTTPS origin (including any nonstandard port) and preserve the original Host and Origin headers. Keep Firefly's upstream connection secured as well when it crosses an untrusted network.
+
+Example Nginx location inside an existing TLS virtual host, for a reverse proxy running on the host:
 
 ```nginx
 location / {
@@ -123,57 +164,82 @@ location / {
 }
 ```
 
-Preserve the original browser `Host` and `Origin` headers and never override the app's CSP or cache-control. The proxy must not log POST bodies or cookies. Redirect HTTP to HTTPS at the proxy; configure a trusted certificate and restrict access to trusted users. This is a host reverse-proxy example, not another Compose service. A containerized reverse proxy would need its own shared network and upstream address, not its own loopback. Secure the Firefly III upstream transport as well when crossing an untrusted network. Do not publish database or backend ports to the internet.
+Use a valid certificate and redirect HTTP to HTTPS. A containerized reverse proxy needs a shared Docker network and the Ledgerly service address (not its own loopback). Restrict access to trusted users; do not publish Firefly III's database port. Preserve the app's CSP and cache-control headers, and don't log cookies or request bodies.
 
-The existing session uses authenticated encryption and HttpOnly, SameSite=Strict cookies (`Secure` and `__Host-` prefix on HTTPS). The token is submitted directly to the server and is not returned to browser JavaScript. The encrypted session cookie is browser-held, not a plaintext PAT. Exact origin checks guard writes, the proxy restricts methods/paths to a predefined Firefly III API surface and refuses arbitrary upstreams or redirects. The production page CSP is nonce-based; runtime browser console/CSP verification remains required. Revoke a PAT within Firefly III if it is compromised; clearing the cookie alone does not revoke it. Never enable an unattended shared token on a publicly accessible server.
+### Restart, update or remove
 
-### Firefly III operations
-
-**Recurring transactions:** Ledgerly edits schedules; Firefly III creates the actual transactions. Set up a daily scheduled task on the existing Firefly III host, even when Ledgerly is stopped. Follow [Firefly III's official cron guide](https://github.com/firefly-iii/docs/blob/main/docs/docs/how-to/firefly-iii/advanced/cron.md) for your version. Use the native CLI (for a Docker installation, run `php /var/www/html/artisan firefly-iii:cron` inside the existing Firefly container as its web user, normally `www-data`), or its officially documented authenticated cron mechanism. Schedule it once daily in the backend's timezone (e.g. 03:00), enable missed-run handling as appropriate and verify scheduler exit codes and recurrence creation in the disposable instance. For the existing Windows disposable setup, `scripts/firefly-cron.bat` already runs the native recurrence task. You can use Windows Task Scheduler with that batch file as the action, the project directory as Start in, and a daily trigger. Do not modify the batch file, expose a cron token, use forced dates or run cron against real data for acceptance testing. Ledgerly never runs this command automatically.
-
-**Backups:** follow [Firefly III's official backup guide](https://github.com/firefly-iii/docs/blob/main/docs/docs/how-to/firefly-iii/advanced/backup.md). Back up the database using the database's supported consistent backup/dump procedure (e.g. MariaDB `mariadb-dump`, PostgreSQL `pg_dump`, or a consistent SQLite backup), plus uploads, private configuration, the backend `APP_KEY` and other required secrets. Keep encrypted backups away from the source tree/image and test recovery only on an isolated instance. Do not copy an active database volume as though it were a consistent backup. Firefly III CSV export is not a database backup. Ledgerly has no backup engine or restore UI and never receives database credentials.
-
-**Data Importer:** install and administer [Firefly III Data Importer](https://docs.firefly-iii.org/) separately if desired. Set `DATA_IMPORTER_URL` in `.env.prod` to its browser-facing HTTP(S) URL, without embedded credentials, query strings, fragments or secrets in the path. Use HTTPS outside loopback. Recreate Ledgerly using step 3. The optional Open Data Importer link appears in Settings → Firefly III connection when a valid URL is configured and the app is not in demo mode. Empty/invalid values hide the link; it opens a separate tab without sending Ledgerly credentials or referrer. Ledgerly does not contact, install, bundle or perform imports through this service.
-
-### Acceptance checks (disposable instance only)
-
-Run the following after startup. The expected outcomes below are acceptance criteria, not reported test results.
-
-```powershell
-docker compose @prod config --services
-docker compose @prod port ledgerly 3000
-docker compose @prod exec -T ledgerly node -e "const fs=require('node:fs'),path=require('node:path');const bad=fs.readdirSync('/app',{recursive:true}).filter(p=>path.basename(p)==='seed.mjs'||path.basename(p)==='.env'||path.basename(p).startsWith('.env.'));console.log('Runtime UID:',process.getuid(),'Forbidden paths:',bad.length);if(process.getuid()===0||bad.length)process.exitCode=1"
-docker compose @prod exec -T ledgerly node -e "console.log('DEMO='+process.env.DEMO);console.log('Managed token present: '+Boolean(process.env.FIREFLY_TOKEN))"
-curl.exe -s -o NUL -w '%{http_code}' -X POST http://127.0.0.1:3001/api/ff/transactions
-curl.exe -s -o NUL -w '%{http_code}' -H 'Host: untrusted.invalid' http://127.0.0.1:3001/
-curl.exe -s -o NUL -D - http://127.0.0.1:3001/
+```sh
+docker compose restart ledgerly
+docker compose ps
 ```
 
-For the default loopback setup expect only `ledgerly`, port `127.0.0.1:3001`, a non-root UID, no seed/private env files, `DEMO=0`, managed token absent, 403 for both deliberately rejected requests, and a page CSP containing a nonce and no production `unsafe-eval`. The POST intentionally omits Origin, has no payload or credentials, and must not reach Firefly III. The runtime file check prints counts only. The last command uses a fresh unauthenticated request; do not share cookie or authentication headers. For HTTPS, test through the public URL and verify the Secure cookie in browser developer tools without copying its value.
+After modifying `.env`, apply it with `docker compose up -d --force-recreate ledgerly`; a restart alone does not reload environment values. Keep the same session secret, origin and upstream to preserve unexpired browser sessions. To update, change the image tag in `compose.yaml` to the desired released version, then run `docker compose pull` and `docker compose up -d`. Prefer explicit version tags over `latest`.
 
-- [ ] Connect with the disposable PAT and verify dashboard, accounts and transactions load.
-- [ ] Record a few existing disposable account balances, record IDs/counts and recent transactions privately; do not create or delete anything just to test packaging.
-- [ ] Restart Ledgerly, refresh the same browser, verify the unexpired session and the same existing records (allow for scheduled backend changes). Verify Firefly III and MariaDB remain running on their existing volumes.
-- [ ] Inspect the page headers and browser console; check for blocked scripts/styles, missing assets, hydration errors and unexpected upstream requests. Check desktop/mobile and light/dark presentation. Existing CSP compatibility still needs a live browser check; do not weaken security headers to silence errors.
-- [ ] Verify an empty importer configuration shows no link. Explicitly configure a harmless browser-facing test URL or your separately deployed disposable importer, recreate Ledgerly and verify the link opens in a new tab; restore the empty value and recreate if desired. Never include tokens in that URL.
-- [ ] Verify cron scheduling with Ledgerly stopped, only against the disposable instance; check Firefly III's own scheduler result.
-- [ ] Clean-checkout test: use a separate folder containing the complete source (no `.env*` other than `.env.example`, no local caches or volumes). Stop the first production instance, use a fresh PowerShell session, follow steps 1–3 against the same disposable backend and confirm login and existing-data preservation. Do not copy the first installation's secrets. Clean checkout has its own session key; reconnect as needed. Do not run two instances on the same port. Both copies use `ledgerly-prod`; stop the test instance before restarting the original.
-- [ ] Verify the complete source candidate and its manifest; it is a separate checkout, not an incremental update. Review image content and scan the repository/Git history for secrets before public release. Do not publish or tag yet.
+`docker compose down` removes this Ledgerly-only project, not the external Firefly III network or its database. Never remove Firefly III's volumes as part of Ledgerly installation or updates.
 
-### Known limitation — v1.0 mobile performance
+</details>
 
-Previously reported dashboard Lighthouse performance was 77 on simulated mobile, below the specification target of 90. Desktop performance and accessibility were reported as passing. Remaining mobile overhead is principally main-thread/JavaScript work and dashboard loading. This below-target mobile score is accepted for v1.0 only when documented; the 90 target itself is unchanged. No new Lighthouse audit was run for this packaging task. No further speculative performance or API changes were made. The final publication gate must record the exception and any remaining verification results.
+<details>
+<summary><strong>Security, backups, recurring transactions and imports</strong></summary>
 
-## Local development
+Ledgerly handles the PAT on the server and stores it in an authenticated-encrypted, HttpOnly, SameSite=Strict session cookie (Secure on HTTPS). The session is browser-held, not a plaintext token accessible to JavaScript. Writes require the configured origin; API forwarding uses a method and path allowlist and a single trusted upstream. Production pages use a nonce-based CSP. The image runs as a non-root user, excludes the Ledgerly seed script and does not include npm/Yarn tooling. Production Compose forces demo mode off and does not inject a managed PAT.
 
-Keep the existing launcher, `docker-compose.dev.yml`, `.env.dev`, `.env.local` and named volumes. Existing disposable Docker services are Ledgerly (`127.0.0.1:3001`), Firefly III (`localhost:8080`) and MariaDB. Do not use production Compose to initialize development data. The existing seed tool is for explicit disposable development use only; never run it as part of production setup.
+Keep `.env` private, owner-readable where possible, and do not share configuration dumps or screenshots containing credentials. Shell variables can override `.env` values in Compose. Keep one session secret per installation; rotating it invalidates sessions. Sessions last up to seven days. Revoke compromised tokens in Firefly III. See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
-For native local development, install locked dependencies with Node.js 22.12+ and npm, then use the existing private configuration (the session initializer only adds a missing secret):
+**Recurring transactions:** Ledgerly manages recurrence definitions; Firefly III executes them through its native [scheduled task / cron](https://github.com/firefly-iii/docs/blob/main/docs/docs/how-to/firefly-iii/advanced/cron.md). Configure cron on your existing backend even if Ledgerly is stopped. For Docker installations, use the backend's documented cron mechanism (for example, `php /var/www/html/artisan firefly-iii:cron` in the Firefly container as its web user). Ledgerly does not run that command automatically.
 
-```powershell
+**Backups:** follow [Firefly III's backup guide](https://github.com/firefly-iii/docs/blob/main/docs/docs/how-to/firefly-iii/advanced/backup.md). Back up the database consistently, along with uploads, private configuration and required secrets such as the backend `APP_KEY`. CSV export is not a complete backup. Ledgerly has no backup or restore feature.
+
+**Data Importer:** install Firefly III's [Data Importer](https://docs.firefly-iii.org/) separately. Set `DATA_IMPORTER_URL` in `.env` to its browser-facing HTTP(S) base URL (without embedded credentials, query strings or fragments) and recreate Ledgerly. A link appears in Settings when configured. Ledgerly does not perform imports or forward credentials to it.
+
+</details>
+
+<details>
+<summary><strong>Troubleshooting and verification</strong></summary>
+
+| Symptom | What to check |
+| --- | --- |
+| Image pull denied or not found | Verify the version exists and the GHCR package is public. No login should be needed for a public package. |
+| Port already in use | Change `LEDGERLY_PORT` and the port in `LEDGERLY_ORIGIN` together (e.g. 3002). |
+| HTTP 403 opening Ledgerly | Use the exact configured origin. `localhost` and `127.0.0.1` are different hosts. |
+| Cannot connect to Firefly III | Check `FIREFLY_URL` from inside the container, the backend's network and port, and use `host.docker.internal` or a shared network where appropriate. |
+| Authentication fails | Check the PAT privately in Firefly III and ensure the configured browser-facing URL matches the Connect screen. |
+| Session lost after recreate | Verify the session secret, origin and upstream have not changed. |
+| Unhealthy container | Check `docker compose logs --tail 60 ledgerly`. The health check probes Ledgerly, not backend authentication. |
+
+Useful commands (run in the directory containing `compose.yaml`):
+
+```sh
+docker compose ps
+docker compose logs --tail 60 ledgerly
+docker compose exec -T ledgerly node -e "fetch(process.env.FIREFLY_URL,{redirect:'manual'}).then(r=>console.log('Upstream HTTP status:',r.status)).catch(()=>{console.error('Upstream unreachable');process.exitCode=1})"
+docker compose exec -T ledgerly node -e "console.log('UID:',process.getuid(),'DEMO:',process.env.DEMO,'Managed token:',Boolean(process.env.FIREFLY_TOKEN))"
+```
+
+A backend HTTP response demonstrates reachability, not successful authentication. Do not disable TLS verification to fix connection errors. Expected runtime values are a non-root UID, `DEMO: 0` and `Managed token: false`.
+
+For a fresh installation test, use a disposable Firefly III backend and a separate empty directory. Pull and start the image, connect, check existing accounts/transactions, run `docker compose restart ledgerly`, then refresh and verify the same records and unexpired session. Confirm no extra backend/database service is deployed. Inspect the browser console for unexpected CSP violations or missing assets. Do not create or delete real financial records for testing.
+
+</details>
+
+<details>
+<summary><strong>Build from source, local development and tests</strong></summary>
+
+If you prefer building locally, clone this repository and check out the desired release tag. From its root, the existing `docker-compose.prod.yml` builds the standalone Next.js image instead of pulling GHCR. Docker Desktop / Compose v2 and Node.js 22.12+ (for the initializer) are required for these commands.
+
+```sh
+node scripts/init-prod-env.mjs
+docker compose --env-file .env.prod -f docker-compose.prod.yml build ledgerly
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --no-build ledgerly
+```
+
+Review the generated `.env.prod` before starting. The initializer never overwrites an existing file. For an existing shared Docker network, configure the upstream and `LEDGERLY_FIREFLY_NETWORK`, and add `-f docker-compose.prod.network.yml` to every Compose command (including stop/restart). For Ledgerly's disposable development stack, `node scripts/init-prod-env.mjs --dev-network` initializes the matching values. Do not stop or recreate existing backend services; avoid port conflicts with other Ledgerly instances.
+
+Native development uses Node.js 22.12+, locked dependencies and private development configuration. Keep your existing launcher, development Compose file, `.env.dev`, `.env.local` and volumes unchanged. The seed script is only for explicitly confirmed disposable development use.
+
+```sh
 npm ci
 node scripts/init-session-env.mjs
-npm run check:copy
 npm run typecheck
 npm run lint
 npm test
@@ -181,31 +247,34 @@ npm run build
 npm run dev
 ```
 
-For native development, configure `LEDGERLY_ORIGIN` to match the exact URL/port used and `FIREFLY_URL` to reach the disposable backend from the host. Do not start the native server on a port already in use. `npm run build` followed by `npm start` remains supported for a non-Docker local production compilation. The Dockerfile uses Next.js [standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) and copies the generated `.next/static` directory alongside the traced server. The current source has no `public/` directory; a future release adding static public assets must explicitly include and copy them.
+Set `LEDGERLY_ORIGIN` and `FIREFLY_URL` for your native development environment. See [.env.example](.env.example). `npm start` runs a native production build. The Dockerfile uses Next.js standalone output and bundled static assets.
 
-## End-to-end verification (T4.4)
+Automated browser tests use isolated synthetic data and do not require your Firefly III PAT. See [e2e/README.md](e2e/README.md):
 
-Use the isolated Playwright test runner described in [e2e/README.md](e2e/README.md). It builds and tests a private temporary copy of Ledgerly, uses only fictional in-memory records and existing read-only demo data, and does not require your Firefly III token or Docker stack. Stock Firefly III and Docker acceptance remain separate disposable-instance checks; do not treat synthetic fixture results as evidence of live backend compatibility.
-
-```powershell
+```sh
 npm ci --prefix e2e --no-audit --no-fund
 npm run --prefix e2e install:browser
 npm run --prefix e2e test:fixture
 npm run --prefix e2e test
 ```
 
-## Release screenshots
+The v1.0.0 clean-checkout run passed 12/12 Chromium scenarios against synthetic fixtures. The v1.0.1 hardened local image built successfully, ran as UID 1000 with demo disabled, and the local Trivy scan reported zero secrets and zero fixable high/critical findings at the time of the scan. Remaining upstream vulnerabilities are not necessarily absent or harmless. See [image preflight notes](docs/image-preflight.md) and [publishing notes](PUBLISHING.md). Multi-architecture GHCR build and anonymous installation are verified separately from the local build.
 
-Use the isolated demo screenshot procedure in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md#demo-screenshots). The four reviewed Dashboard images below use fictional demo data. Budget captures are omitted because of minor month-input display issues. Never use images from a connected ledger or test traces. The mobile performance exception above is unchanged.
+</details>
 
-### Desktop
+## Known limitations
 
-![Dashboard in light mode, desktop](docs/screenshots/dashboard-desktop-light.png)
+- Firefly III 6.7.8 is the tested backend baseline; other versions are not established as compatible.
+- Net worth is displayed separately for each native currency, not combined through exchange-rate conversion. When native summaries cannot be verified, Ledgerly explicitly labels the account-balance fallback.
+- Simulated mobile Dashboard Lighthouse performance was 77 in v1.0.0 (below the target of 90); desktop was reported as 99. A minor mobile budget-month input truncation was also observed. No new performance measurement was made for v1.0.1.
+- Firefly III handles accounting, exchange-rate administration, recurrence execution, backups and restore. Imports use the separately installed Data Importer.
+- Automated budget setup/rollover, reconciliation, receipt attachments and full transaction export are outside the current scope. Report CSV export is supported.
+- Chromium E2E results do not establish full cross-browser compatibility or backend accounting correctness.
 
-![Dashboard in dark mode, desktop](docs/screenshots/dashboard-desktop-dark.png)
+## About, license and contributions
 
-### Mobile
+Ledgerly is a solo indie open-source project, developed with AI-assisted coding, documentation and testing, and tested by its maintainer. Feedback and bug reports are welcome. Please use fictional data when reporting issues, and never include a PAT, private configuration or real financial records.
 
-| Light | Dark |
-| --- | --- |
-| ![Dashboard in light mode, mobile](docs/screenshots/dashboard-mobile-light.png) | ![Dashboard in dark mode, mobile](docs/screenshots/dashboard-mobile-dark.png) |
+Ledgerly's original code is licensed under [GNU AGPLv3 only](LICENSE) (`AGPL-3.0-only`). Third-party material retains its applicable terms; see [copyright and license scope](COPYRIGHT.md), [third-party notices](THIRD-PARTY-NOTICES.md) and [Firefly API provenance](lib/firefly/generated/UPSTREAM.md). The matching source and build instructions are available in this repository for each release. Thank you to the Firefly III developers and the open-source projects that make Ledgerly possible.
+
+[Changelog](CHANGELOG.md) · [Specification](SPEC.md) · [Security](SECURITY.md) · [Issues](https://github.com/vincetadeo/ledgerly/issues)
