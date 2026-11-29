@@ -8,7 +8,7 @@ Security fixes are intended for the latest stable Ledgerly release. Older releas
 
 ## Reporting a vulnerability
 
-Use the repository's [Security advisories](https://github.com/vincetadeo/ledgerly/security/advisories) page and select **Report a vulnerability** if private vulnerability reporting is available. If it is not enabled, open an issue asking for a private reporting channel, without including any vulnerability details. Do not post exploit details, credentials or financial information in public issues.
+Use the repository's [Security advisories](https://github.com/VCodeRuss/ledgerly/security/advisories) page and select **Report a vulnerability** if private vulnerability reporting is available. If it is not enabled, open an issue asking for a private reporting channel, without including any vulnerability details. Do not post exploit details, credentials or financial information in public issues.
 
 Include the Ledgerly version or image digest, Firefly III version, affected component, impact and steps using synthetic data only. Redact cookies, authorization headers, access tokens, session keys, private URLs, names and account records. Never attach a real database, `.env`, browser trace or unredacted log. For a vulnerability in Firefly III itself, use the upstream project's security reporting process.
 

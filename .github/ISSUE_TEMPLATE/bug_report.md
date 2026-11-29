@@ -20,4 +20,4 @@ assignees: ''
 
 **Optional screenshots or logs**
 
-Remove tokens, cookies, session secrets, private addresses, personal names, financial data and account details. Do not attach `.env`, databases or raw browser traces. For security vulnerabilities, follow [security policy](https://github.com/vincetadeo/ledgerly/security/policy) instead of filing a public issue.
+Remove tokens, cookies, session secrets, private addresses, personal names, financial data and account details. Do not attach `.env`, databases or raw browser traces. For security vulnerabilities, follow [security policy](https://github.com/VCodeRuss/ledgerly/security/policy) instead of filing a public issue.

@@ -6,7 +6,7 @@ Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a c
 
 > Ledgerly is an unofficial, independent project and is not affiliated with or endorsed by Firefly III. **An existing Firefly III installation is required.** Tested backend: **Firefly III 6.7.8** (REST API v1). Back up your Firefly III installation before trying any new frontend; start with a disposable instance if possible.
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/vincetadeo/ledgerly/releases) · [Docker package](https://github.com/vincetadeo/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/vincetadeo/ledgerly/issues)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/VCodeRuss/ledgerly/releases) · [Docker package](https://github.com/VCodeRuss/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/VCodeRuss/ledgerly/issues)
 
 ## Screenshots
 
@@ -36,7 +36,7 @@ In a new, empty directory, save this file:
 ```yaml
 services:
   ledgerly:
-    image: ghcr.io/vincetadeo/ledgerly:1.0.1
+    image: ghcr.io/vcoderuss/ledgerly:1.0.1
     init: true
     restart: unless-stopped
     security_opt:
@@ -277,4 +277,4 @@ Ledgerly is a solo indie open-source project, developed with AI-assisted coding,
 
 Ledgerly's original code is licensed under [GNU AGPLv3 only](LICENSE) (`AGPL-3.0-only`). Third-party material retains its applicable terms; see [copyright and license scope](COPYRIGHT.md), [third-party notices](THIRD-PARTY-NOTICES.md) and [Firefly API provenance](lib/firefly/generated/UPSTREAM.md). The matching source and build instructions are available in this repository for each release. Thank you to the Firefly III developers and the open-source projects that make Ledgerly possible.
 
-[Changelog](CHANGELOG.md) · [Specification](SPEC.md) · [Security](SECURITY.md) · [Issues](https://github.com/vincetadeo/ledgerly/issues)
+[Changelog](CHANGELOG.md) · [Specification](SPEC.md) · [Security](SECURITY.md) · [Issues](https://github.com/VCodeRuss/ledgerly/issues)
