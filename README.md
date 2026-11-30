@@ -27,7 +27,7 @@ All screenshots use fictional demo data.
 
 ## Quick start with Docker
 
-You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64; the versioned image below requires the v1.0.1 package to be published first.
+You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The Docker image is available for Linux AMD64 and ARM64 through GitHub Container Registry.
 
 ### 1. Create `compose.yaml`
 
