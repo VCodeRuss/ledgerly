@@ -6,6 +6,8 @@ Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a c
 
 > Ledgerly is an unofficial, independent project and is not affiliated with or endorsed by Firefly III. **An existing Firefly III installation is required.** Tested backend: **Firefly III 6.7.8** (REST API v1). Back up your Firefly III installation before trying any new frontend; start with a disposable instance if possible.
 
+[![Listed in Firefly III Docs](https://shields.io)](https://firefly-iii.org)
+
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/VCodeRuss/ledgerly/releases) · [Docker package](https://github.com/VCodeRuss/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/VCodeRuss/ledgerly/issues)
 
 ## Screenshots
