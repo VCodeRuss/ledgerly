@@ -1,0 +1,54 @@
+# Run only through harness.mjs. No shared or external volumes/networks.
+services:
+  db:
+    image: mariadb:11.4
+    labels:
+      io.ledgerly.parity.run: ${PARITY_RUN:?Use harness.mjs}
+    environment:
+      MARIADB_DATABASE: firefly
+      MARIADB_USER: firefly
+      MARIADB_PASSWORD: ${PARITY_DB_PASSWORD:?Use harness.mjs}
+      MARIADB_ROOT_PASSWORD: ${PARITY_ROOT_PASSWORD:?Use harness.mjs}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  firefly:
+    image: fireflyiii/core:version-6.7.8
+    labels:
+      io.ledgerly.parity.run: ${PARITY_RUN:?Use harness.mjs}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: ${PARITY_APP_KEY:?Use harness.mjs}
+      APP_URL: http://localhost:18080
+      TZ: Asia/Manila
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: '3306'
+      DB_DATABASE: firefly
+      DB_USERNAME: firefly
+      DB_PASSWORD: ${PARITY_DB_PASSWORD:?Use harness.mjs}
+      COOKIE_SECURE: 'false'
+      MAIL_MAILER: log
+    ports:
+      - '127.0.0.1:18080:8080'
+    volumes:
+      - uploads:/var/www/html/storage/upload
+volumes:
+  db_data:
+    labels:
+      io.ledgerly.parity.run: ${PARITY_RUN:?Use harness.mjs}
+  uploads:
+    labels:
+      io.ledgerly.parity.run: ${PARITY_RUN:?Use harness.mjs}
+networks:
+  default:
+    labels:
+      io.ledgerly.parity.run: ${PARITY_RUN:?Use harness.mjs}

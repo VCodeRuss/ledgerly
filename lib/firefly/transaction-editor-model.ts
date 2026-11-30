@@ -16,7 +16,7 @@ export type EditorForm = z.infer<typeof editorSchema>;
 export type EditorSplit = EditorForm["splits"][number];
 export type TxKind = EditorForm["type"];
 export function blankSplit(assetId="",date=localDay()):EditorSplit {return {amount:"",description:"",date,assetId,counterparty:"",category:"",budgetId:"",tags:[],notes:"",foreignAmount:"",subscriptionId:AUTO_SUBSCRIPTION};}
-export function canEdit(group:Transaction) {return editableGroup(group)&&group.splits.length>0&&group.splits.every(s=>s.type===group.splits[0].type&&!!s.journalId&&!s.reconciled&&!!s.currency.code);}
+export function canEdit(group:Transaction, accounts:Account[] = []) {return editableGroup(group)&&group.splits.length>0&&group.splits.every(s=>s.type===group.splits[0].type&&!!s.journalId&&!s.reconciled&&!!s.currency.code&&![s.sourceType,s.destinationType].some(t=>accountGroup(t?.toLowerCase()??"")==="liability")&&!accounts.some(a=>accountGroup(a.type)==="liability"&&(a.id===s.source.id||a.id===s.destination.id)));}
 /** Clean editable decimal strings without rounding or converting to a JS number. */
 export function editableAmount(value: string, decimalPlaces: number | null): string {
   if (value === "") return value;
@@ -69,7 +69,7 @@ export function createBody(v:EditorForm,accounts:Account[]):components["schemas"
   return {error_if_duplicate_hash:true,apply_rules:!manual,fire_webhooks:true,group_title:v.title||null,transactions:v.splits.map((_,i)=>splitBody(v,i,accounts))};
 }
 export function updateBody(v:EditorForm,accounts:Account[],original:Transaction):components["schemas"]["TransactionUpdate"] {
-  if(!canEdit(original)||v.type!==original.splits[0].type||v.splits.length!==original.splits.length)throw new Error("This edit changes the structure of an existing group. Use Firefly III for that operation.");
+  if(!canEdit(original,accounts)||v.type!==original.splits[0].type||v.splits.length!==original.splits.length)throw new Error("This edit changes the structure of an existing group. Use Firefly III for that operation.");
   return {apply_rules:false,fire_webhooks:true,...(original.title||v.title?{group_title:v.title||null}:{}),transactions:v.splits.map((s,i)=>{
     const old=original.splits[i];const next=splitBody(v,i,accounts,original);
     const fxChanged=v.type==="transfer"&&!!next.foreign_currency_code&&(compareDecimal(s.amount,old.amount)!==0||old.foreignAmount===null||compareDecimal(s.foreignAmount,old.foreignAmount)!==0||s.assetId!==old.source.id||s.counterparty!==old.destination.id);

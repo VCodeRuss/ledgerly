@@ -95,15 +95,27 @@ export const handlers = [
     const date = query.get("date");
     const snapshots = date ? (history as Record<string, Record<string, string>>)[date] : undefined;
     const rows = fixtures.accounts.map(account => date ? { ...account, attributes: { ...account.attributes, current_balance: snapshots?.[account.id] ?? null, current_balance_date: date, pc_current_balance: null, primary_currency_code: "USD", virtual_balance: "0" } } : account);
-    return pageOf(rows, request);
+    return pageOf(rows.filter(account => query.get("active") === null || String(account.attributes.active) === query.get("active")), request);
   }),
-  http.get(`${demoOrigin}/accounts/:id`, ({ params }) => {
+  http.get(`${demoOrigin}/search/accounts`, ({ request }) => {
+    const name = (new URL(request.url).searchParams.get("query") ?? "").toLowerCase();
+    return pageOf(fixtures.accounts.filter(a => a.attributes.name.toLowerCase().includes(name)), request);
+  }),
+  http.get(`${demoOrigin}/accounts/:id`, ({ params, request }) => {
     const account = fixtures.accounts.find(a => a.id === params.id);
-    return account ? HttpResponse.json({ data: account }) : HttpResponse.json({ message: "Account not found" }, { status: 404 });
+    if (!account) return HttpResponse.json({ message: "Account not found" }, { status: 404 });
+    const date = new URL(request.url).searchParams.get("date");
+    const snapshot = date ? (history as Record<string, Record<string, string>>)[date]?.[account.id] : undefined;
+    return HttpResponse.json({ data: date ? { ...account, attributes: { ...account.attributes, current_balance: snapshot ?? null, current_balance_date: date, pc_current_balance: null } } : account });
   }),
   http.get(`${demoOrigin}/accounts/:id/transactions`, ({ params, request }) => {
     if (!fixtures.accounts.some(a => a.id === params.id)) return HttpResponse.json({ message: "Account not found" }, { status: 404 });
-    return pageOf(fixtures.transactions.filter(t => t.attributes.transactions.some(s => s.source_id === params.id || s.destination_id === params.id)), request);
+    const q = new URL(request.url).searchParams;
+    if (q.get("start") && q.get("end") && q.get("start")! >= q.get("end")!) return HttpResponse.json({ message: "The end date must be after the start date." }, { status: 422 });
+    return pageOf(fixtures.transactions.filter(t => t.attributes.transactions.some(s => {
+      const day = s.date.slice(0,10);
+      return (s.source_id === params.id || s.destination_id === params.id) && (!q.get("start") || day >= q.get("start")!) && (!q.get("end") || day <= q.get("end")!);
+    })), request);
   }),
   http.get(`${demoOrigin}/currencies`, ({ request }) => pageOf([{ type: "currencies", id: "1", attributes: { code: "USD", name: "US Dollar", symbol: "$", decimal_places: 2, enabled: true, primary: true } }], request)),
   ...Object.entries(resources).map(([path, rows]) =>

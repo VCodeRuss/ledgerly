@@ -15,6 +15,11 @@ test('isolated fixture enforces credentials, stores decimal strings, rejects and
   assert.equal((await call('/__test/state')).status, 403);
   assert.equal((await call('/api/v1/about')).status, 200);
   assert.equal((await call('/api/v1/unknown')).status, 404);
+  assert.deepEqual((await state()).requests, [
+    { method: 'GET', path: '/api/v1/about' }, // failed authorization is still recorded
+    { method: 'GET', path: '/api/v1/about' },
+    { method: 'GET', path: '/api/v1/unknown' }, // upstream 404 is still recorded
+  ]);
   const body = { transactions: [{ type: 'transfer', date: '2026-11-20', description: 'Synthetic transfer', amount: '10.25', currency_code: 'USD', source_id: '1', destination_id: '90', foreign_currency_code: 'PHP', foreign_amount: '600.75' }] };
   const created = await call('/api/v1/transactions', 'POST', body);
   assert.equal(created.status, 200);
@@ -59,4 +64,33 @@ test('fixture CRUD and linked subscription reads are local and isolated', async 
   assert.equal((await call(`transactions/${group.id}`, 'PUT', { transactions: [{ transaction_journal_id: group.attributes.transactions[0].transaction_journal_id, bill_id: null }] })).status, 200);
   assert.equal((await (await call('bills/1/transactions')).json()).data.length, 0);
   assert.equal((await (await call('transactions')).json()).data.length, 1);
+});
+
+
+test('account activity fixture models strict upstream query dates', async t => {
+  const fixture = await startFixture();
+  t.after(() => fixture.close());
+  const headers = { Authorization: `Bearer ${fixture.token}` };
+  const call = query => fetch(`${fixture.url}/api/v1/accounts/1/transactions?${query}`, {headers});
+  assert.equal((await call('start=2025-01-02&end=2025-01-02')).status, 422);
+  assert.equal((await call('start=2025-01-02&end=2025-01-03')).status, 200);
+});
+
+
+test('account status filter is applied before fixture pagination', async t => {
+  const fixture=await startFixture(); t.after(()=>fixture.close());
+  const headers={Authorization:`Bearer ${fixture.token}`};
+  const call=async query=>(await (await fetch(`${fixture.url}/api/v1/accounts?${query}`,{headers})).json()).data;
+  const rows=await call('limit=100');
+  for(const active of [true,false])assert.deepEqual(await call(`active=${active}&limit=100`),rows.filter(a=>a.attributes.active===active));
+});
+
+test('dated account fixture never substitutes the current balance for an unknown date', async t => {
+  const fixture=await startFixture();t.after(()=>fixture.close());
+  const headers={Authorization:`Bearer ${fixture.token}`};
+  const call=async query=>(await (await fetch(`${fixture.url}/api/v1/accounts/1${query}`,{headers})).json()).data.attributes;
+  assert.equal((await call('?date=2026-11-20')).current_balance,'8718.03');
+  assert.equal((await call('?date=2026-11-20')).current_balance_date,'2026-11-20');
+  assert.equal((await call('?date=2000-01-01')).current_balance,null);
+  assert.equal((await call('')).current_balance,'8652.78');
 });

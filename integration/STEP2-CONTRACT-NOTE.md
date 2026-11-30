@@ -1,0 +1,41 @@
+# Step 2 — Firefly 6.7.8 contract audit (pre-live observations)
+
+Scope: reconstructed delivered source through M1.5 and the M1 gate read-back correction; vendored `lib/firefly/generated/firefly-v6.7.8.yaml`. This is not a fresh hash comparison of the owner's installed tree. No M2/M5 application code, schema changes, proxy permission changes, or real backend requests were made in the authoring environment.
+
+## B2 — runtime regression (executed locally, failing as expected)
+
+`app/api/ff/[...path]/route.ts` calls `allowedOperation()` in authenticated non-demo handling before `forward()`. Demo GET uses the MSW handlers and demo writes are rejected. The runtime predicate in `lib/firefly/proxy.ts` falls back to `generated/operations.json`, with wildcard placeholders and additional currency/preference/rule handling. The standalone regression `integration/proxy-surface-audit.mjs` transpiles and executes this actual function, not a substitute policy. `proxy-audit-inventory.json` inventories 244 documented operations with concrete sample paths and static browser caller filenames; the direct server-side `connection.ts` about calls are excluded from browser callers. This is a conservative static caller inventory, not proof that every function is reachable from the UI. Run with the root locked TypeScript dependency installed: `node integration/proxy-surface-audit.mjs`. It intentionally fails on the current runtime and is not part of the normal Vitest include pattern.
+
+Executed result: 244 documented operations; 73 identified browser operations; 153 allowed sample operations; 80 allowed without identified browser callers; zero missing identified callers. Across 1,225 concrete path/method cases, another four mismatches occur on undocumented method/path combinations (PUT/DELETE for `budgets/transactions-without-budget` and `rules/validate-expression`) due to wildcard matching. This is a predicate check, not proof that upstream Firefly accepts those requests. Account DELETE and recurrence/group-rule POST triggers are exposed; no actual destructive request was sent. Bulk transactions POST and tested exchange-rate and preference modification routes were denied. The complete offline output is retained in `proxy-audit-result.txt`.
+
+Proposed minimal policy fix: replace the generated fallback and broad overrides with an explicit reviewed browser method/path inventory; match numeric IDs as numeric, currency codes as validated codes, allow only `convert_to_primary` preference read, and review tag parameter syntax against actual UI usage. Keep typed schema and generated artifacts unchanged. Test the real predicate against positive UI cases and negative documented and undocumented method/path cases; then run an authenticated fixture route-level rejection test and full regressions. Never send a real account DELETE to prove denial. No runtime fix is included in this evidence package.
+
+## I1 — date ranges
+
+Current callers using `start`/`end`: GET account transactions, transactions, summary/basic, insight expense category/no-category/total, insight income total, budgets, budget limits, bills, rule preview; POST rule trigger. The search endpoint uses date operators, not direct start/end parameters. Account detail/list use `date`, not a range; bill detail, bill transactions and budget detail currently do not pass ranges despite schema support. The script compares equal and unequal ranges, captures upstream JSON error message/errors, and probes the search expression. Rule trigger is restricted to a newly created rule with exact synthetic-description match, one newly created account, and notes-only action; the returned rule is checked before execution. No rule deletion or modification to pre-existing rules. Budget/rule fixture setup errors are explicitly marked incomplete.
+
+Existing `accountActivityQueryPeriod()` widens a same-day account activity read and `activityInPeriod()` filters using the returned date string prefix. `account-detail.tsx` uses infinite-query pages (not all pages fetched before filtering). The proposed helper is a probe-only implementation: validate dates, expand only as necessary, collect all pages with count/duplicate validation, filter individual splits using an explicit reporting timezone, and fail closed on missing pages. Month/year rollover and offsets have offline tests. The actual Firefly timezone interpretation still needs the live evidence. Do not apply widened range to a rule mutation; also do not widen pre-aggregated results and pretend they can be trimmed afterward. Aggregates need endpoint-specific alternatives or a clear unavailable state. Search operators must remain separately tested. Eleven offline helper tests passed; no live date endpoint results yet.
+
+## I2 — opening balance PUT
+
+Reproduce the earlier debit/credit opening-balance edits on new accounts only. Read full account attributes and the opening-balance transaction resources before and after the PUT, report changed field names, projected raw financial fields and transaction identity, and status/error. A missing opening transaction makes the comparison inconclusive. The earlier 500 responses are known; partial mutation is not yet verified. No assumption that 500 implies rollback.
+
+## I3 — liability classification
+
+Separate date windows for the four movements. Compare before/after summary and insight income/expense/transfer totals, category/no-category results. Only newly created PHP accounts are used; all movements explicitly disable automatic rules and webhooks. Actual classification not run yet.
+
+## I4 — virtual balance
+
+Compare current and dated balances, prior date, primary converted balance and native summary before and after virtual balance update on separate new PHP and USD assets. Capture existing conversion preference; do not change it. If converted values are absent, report unavailable rather than assume inclusion/exclusion under other preference states. Schema documents virtual balance separately but this is not proof of ledger or net-worth treatment. Live not run.
+
+## I5 — dated balance
+
+Schema describes current_balance_date as 23:59:59 end of day; runtime inclusivity remains unverified. Synthetic deposits at 23:50 +08:00, a -05:00 timestamp crossing Manila midnight, adjacent dates, and year boundary. Read both account detail and account list at each date. Compare returned transaction timestamps and dated balances. No assumption that date string prefix or UTC date is the correct reporting day. Live not run.
+
+## I6 — relative account order
+
+Existing M1.4 output records 39 changed numeric orders and 77 normalized to 23. The original contract retained only an in-memory map and emitted the count, not both ID/position lists; historical relative order is not recoverable. New probe records before/after active asset/liability positions per operation, excluding only the selected target; compares ID sequences and flags tied positions. This tests new controlled behavior, not a reconstruction of the old 39. Live not run.
+
+## Evidence and safety
+
+Use `node integration/harness.mjs audit-contract` only after applying the evidence ZIP. The existing harness validates local Docker context, project ownership, volume/network labels, pinned image, exact port binding, seeded state, and synthetic identity before any probe. Raw API client is hardwired to 127.0.0.1:18080, does not follow redirects, allows GET/POST/PUT only, and does not log headers or token. All mutations target newly created synthetic resources; account order/active writes may cause native renumbering of other disposable accounts. The probe adds synthetic records and leaves them in the disposable database; it does not delete/reset anything. Do not use personal/development tokens. The final original M0.3 financial fixture check is retained. No live checks run in this environment. Local checks: standalone B2 test failed as expected, 11 helper unit tests passed, syntax checks passed. Full application lint/typecheck and HTTP proxy integration not run. Output is saved locally in integration/.local/audit-contract-<nonce>.md with known token/password/app key redacted; upload that report only after reviewing for secrets. Incomplete probes may need a follow-up; a DONE observation is not an acceptance pass.

@@ -81,6 +81,42 @@ test('connect rejects bad credentials; session is HttpOnly, strict and survives 
   expect(csp).not.toContain('unsafe-eval');
 });
 
+test('runtime proxy denies unreviewed routes without forwarding to Firefly', async ({ page, request }) => {
+  await connect(page);
+  // page.request shares the authenticated browser cookie. Every write also supplies the valid origin.
+  const denied = [
+    ['DELETE', 'accounts/1'], ['POST', 'recurrences/1/trigger'],
+    ['POST', 'rule-groups/1/trigger'], ['POST', 'data/bulk/transactions'],
+    ['DELETE', 'transactions'], ['PUT', 'preferences/convert_to_primary'],
+    ['GET', 'preferences/unknown'], ['GET', 'exchange-rates/USD/PHP/2025-01-02'],
+    ['GET', 'accounts/not-an-id'], ['GET', 'rules/validate-expression'],
+    ['DELETE', 'tags/some-name'], ['PUT', 'budgets/1/limits/not-an-id'],
+    ['GET', 'currencies/PHP'], ['PUT', 'currencies/php'],
+    ['GET', 'configuration/convert_to_primary'], ['GET', 'configuration/not-an-id'],
+  ];
+  const before = await state(request);
+  for (const [method, path] of denied) {
+    const response = await page.request.fetch(`${live}/api/ff/v1/${path}`, {
+      method, headers: { Origin: live }, maxRedirects: 0, failOnStatusCode: false,
+    });
+    expect(response.status(), `${method} ${path}`).toBe(404);
+    expect(await response.json(), `${method} ${path}`).toEqual({ message: 'API operation is not exposed by Ledgerly.' });
+  }
+  // The upstream may return the same 404 status; the attempt log, not the status alone, proves denial.
+  const attempted = (await state(request)).requests.slice(before.requests.length);
+  for (const [method, path] of denied) {
+    expect(attempted.filter(entry => entry.method === method && entry.path === `/api/v1/${path}`), `${method} ${path} reached upstream`).toEqual([]);
+  }
+  // Positive control uses a unique ID; upstream returns its own 404 and records the request.
+  const positive = await page.request.get(`${live}/api/ff/v1/accounts/987654321`, { maxRedirects: 0 });
+  expect(positive.status()).toBe(404);
+  expect(await positive.json()).toEqual({ message: 'Unsupported fixture route' });
+  const after = await state(request);
+  expect(after.requests.filter(entry => entry.method === 'GET' && entry.path === '/api/v1/accounts/987654321')).toHaveLength(1);
+  expect(after.accounts).toEqual(before.accounts);
+  expect(after.writes).toEqual(before.writes);
+});
+
 test('expense create, search, rejected edit rollback, successful edit and delete', async ({ page, request }) => {
   await connect(page);
   await go(page, 'transactions', 'Transactions');
@@ -352,3 +388,73 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     expect(write.status()).toBe(405);
   });
 }
+
+// Keep the native month input, but prevent clipping even for the longest English month.
+// Uses read-only demo data and requires no disposable or personal Firefly credentials.
+test.describe('budget month picker', () => {
+  test.use({ locale: 'en-US' });
+  for (const width of [320, 375, 390, 768, 1440]) {
+    test(`fits and navigates at ${width}px in both themes`, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
+      // The real clock is unnecessary for the month reset assertion.
+      await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
+      await page.goto(`${demo}/budgets`);
+      const month = page.getByLabel('Budget month', { exact: true });
+      const reset = page.getByRole('button', { name: 'This month', exact: true });
+      const card = page.locator('[data-slot="card"]').filter({ has: month });
+      await expect(card).toHaveCount(1);
+      await expect(month).toHaveValue('2026-11');
+      for (const theme of ['light', 'dark']) {
+        console.log(`[budgets] ${width}px ${theme}`);
+        await page.getByLabel('Color theme').selectOption(theme);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await month.fill('2026-09');
+        await expect(month).toHaveValue('2026-09');
+        const label = card.getByRole('heading', { name: 'September 2026', exact: true });
+        await expect(label).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Groceries', exact: true })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        // Bounding boxes alone cannot inspect the browser's native month text. Reserve
+        // space for its date segments and calendar icon, in addition to measuring text.
+        const geometry = await month.evaluate(el => {
+          const style = getComputedStyle(el);
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const textWidth = ctx.measureText('September 2026').width;
+          const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+          const border = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+          const rect = el.getBoundingClientRect();
+          const parent = el.parentElement.getBoundingClientRect();
+          return { width: rect.width, required: textWidth + padding + border + 36,
+            parentWidth: parent.width, left: rect.left, right: rect.right, viewport: innerWidth };
+        });
+        expect(geometry.width, 'Room for full month, year and native calendar affordance').toBeGreaterThanOrEqual(geometry.required);
+        expect(geometry.left).toBeGreaterThanOrEqual(0);
+        expect(geometry.right).toBeLessThanOrEqual(geometry.viewport + 1);
+        const inputBox = await month.boundingBox(), buttonBox = await reset.boundingBox();
+        expect(inputBox.height).toBeGreaterThanOrEqual(44);
+        expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+        if (width < 640) {
+          expect(Math.abs(geometry.width - geometry.parentWidth)).toBeLessThanOrEqual(1);
+          expect(buttonBox.y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+          expect(Math.abs(buttonBox.width - inputBox.width)).toBeLessThanOrEqual(1);
+        } else {
+          expect(Math.abs(buttonBox.y - inputBox.y)).toBeLessThanOrEqual(1);
+          expect(buttonBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
+        }
+        expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+        expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+        await info.attach(`budget-month-${width}-${theme}`, { body: await card.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
+        await card.getByRole('button', { name: 'Previous month', exact: true }).click();
+        await expect(month).toHaveValue('2026-08');
+        await card.getByRole('button', { name: 'Next month', exact: true }).click();
+        await expect(month).toHaveValue('2026-09');
+        await reset.click();
+        await expect(month).toHaveValue('2026-11');
+        await expect(card.getByRole('heading', { name: 'November 2026', exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Groceries', exact: true })).toBeVisible();
+      }
+    });
+  }
+});

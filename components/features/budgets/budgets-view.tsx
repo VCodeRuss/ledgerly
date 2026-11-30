@@ -42,7 +42,18 @@ export function BudgetsView({ demo }: { demo: boolean }) {
   const budgets = query.data ?? [];
   return <div className="mx-auto max-w-6xl space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-[28px] font-semibold tracking-tight sm:text-[40px]">Budgets</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">Know what you have left, and whether your spending is on pace.</p></div><Button disabled={demo||query.isPending||query.isError} onClick={()=>setTarget({kind:"budget"})}><Plus/>New budget</Button></header>
-    <Card className="flex flex-wrap items-center justify-between gap-3 !py-3"><div className="flex items-center gap-2"><Button variant="ghost" size="icon" aria-label="Previous month" disabled={month<="1970-02"} onClick={()=>setMonth(m=>shiftMonth(m,-1))}><ChevronLeft/></Button><CalendarDays className="hidden size-4 text-muted-foreground sm:block" aria-hidden="true"/><h2 className="min-w-32 text-center text-sm font-semibold sm:text-base">{monthLabel(month)}</h2><Button variant="ghost" size="icon" aria-label="Next month" disabled={month>="2037-12"} onClick={()=>setMonth(m=>shiftMonth(m,1))}><ChevronRight/></Button></div><div className="flex items-center gap-2"><Input type="month" aria-label="Budget month" min="1970-02" max="2037-12" value={month} onChange={e=>{const v=e.target.value;if(/^\d{4}-(0[1-9]|1[0-2])$/.test(v)&&v>="1970-02"&&v<="2037-12")setMonth(v);}} className="w-40"/><Button variant="outline" size="sm" onClick={()=>setMonth(today.slice(0,7))}>This month</Button></div></Card>
+    <Card className="flex flex-col items-stretch gap-3 !py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-2">
+        <Button variant="ghost" size="icon" aria-label="Previous month" disabled={month<="1970-02"} onClick={()=>setMonth(m=>shiftMonth(m,-1))}><ChevronLeft/></Button>
+        <CalendarDays className="hidden size-4 text-muted-foreground sm:block" aria-hidden="true"/>
+        <h2 className="min-w-0 flex-1 text-center text-sm font-semibold sm:min-w-32 sm:text-base">{monthLabel(month)}</h2>
+        <Button variant="ghost" size="icon" aria-label="Next month" disabled={month>="2037-12"} onClick={()=>setMonth(m=>shiftMonth(m,1))}><ChevronRight/></Button>
+      </div>
+      <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <Input type="month" aria-label="Budget month" min="1970-02" max="2037-12" value={month} onChange={e=>{const v=e.target.value;if(/^\d{4}-(0[1-9]|1[0-2])$/.test(v)&&v>="1970-02"&&v<="2037-12")setMonth(v);}} className="w-full sm:w-56"/>
+        <Button variant="outline" size="sm" onClick={()=>setMonth(today.slice(0,7))}>This month</Button>
+      </div>
+    </Card>
     {demo&&<p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">Demo mode · Read-only. Sample budgets are available from September to November 2026.</p>}
     {query.isPending ? <div className="grid gap-4 xl:grid-cols-2">{[0,1,2].map(i=><Card key={i}><Loading/></Card>)}</div> : query.isError ? <ErrorCard error={query.error} retry={()=>void query.refetch()}/> : budgets.length===0 ? <EmptyState icon={Wallet} title="No budgets yet" description="Create a budget, then set a spending limit for a period." action={!demo?<Button onClick={()=>setTarget({kind:"budget"})}>New budget</Button>:undefined}/> : <div className="grid items-start gap-4 xl:grid-cols-2">{budgets.map(budget=><BudgetCard key={budget.id} budget={budget} range={range} today={today} demo={demo} edit={setTarget} remove={setDeleting}/>)}</div>}
     <p className="text-xs leading-5 text-muted-foreground">Spending covers the full budget period. The pace marker shows how much time has passed, not a forecast. Currencies are kept separate.</p>

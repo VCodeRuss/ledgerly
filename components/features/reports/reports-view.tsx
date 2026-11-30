@@ -22,7 +22,7 @@ import { useGlobalPeriod } from "@/lib/shell/period-context";
 import { compareDecimal } from "@/lib/money/decimal";
 
 const icons={categories:ChartPie,cashflow:ChartColumn,networth:ChartNoAxesCombined,budgets:Wallet};
-const descriptions={categories:"Net expenses by category, including uncategorized spending.",cashflow:"Income and expenses in the selected period.",networth:"Account balances over time.",budgets:"Performance of every budget limit overlapping the range. Spending covers each full limit period, not just the selected dates."};
+const descriptions={categories:"Net expenses by category, including uncategorized spending.",cashflow:"Income and expenses as classified by Firefly III for the selected period. Loan and debt principal movements can appear as income or spending.",networth:"Account balances over time.",budgets:"Performance of every budget limit overlapping the range. Spending covers each full limit period, not just the selected dates."};
 function exportReport(kind:ReportKind,data:ReportData,range:DateRange,code:string){
   const url=URL.createObjectURL(new Blob(["\uFEFF",reportCsv(data,range,code)],{type:"text/csv;charset=utf-8"}));
   const link=document.createElement("a"); link.href=url; link.download=`ledgerly-${kind}-${code}-${range.start}-${range.end}.csv`;

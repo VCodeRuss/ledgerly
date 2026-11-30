@@ -1,7 +1,7 @@
 import { createFireflyClient } from "./client";
 import type { components } from "./generated/schema";
 import { mapAccount, mapCurrency, mapPage, mapSingle, mapTransaction, type Account } from "./mappers";
-import { accountGroup, type AccountForm, createAccountBody, updateAccountBody, type HistoryPoint } from "./accounts-model";
+import { accountActivityQueryPeriod, accountGroup, datedBalance, type AccountForm, createAccountBody, updateAccountBody, type HistoryPoint } from "./accounts-model";
 import type { Page } from "./mappers/read";
 
 export class AccountApiError extends Error {
@@ -21,16 +21,24 @@ function result(data: unknown, error: unknown, response: Response) {
   return data;
 }
 export function nextPage<T>(last: Page<T>) { return last.pagination.currentPage < last.pagination.totalPages ? last.pagination.currentPage + 1 : undefined; }
-export async function loadAccounts(page: number, signal?: AbortSignal, date?: string) {
-  const { data, error, response } = await createFireflyClient().GET("/v1/accounts", { params: { query: { page, limit: 50, type: "all", ...(date ? { date } : {}) } }, signal });
+export async function loadAccounts(page: number, signal?: AbortSignal, date?: string, active?: boolean) {
+  const { data, error, response } = await createFireflyClient().GET("/v1/accounts", { params: { query: { page, limit: 50, type: "all", ...(date ? { date } : {}), ...(active === undefined ? {} : { active }) } }, signal });
   return mapPage(result(data, error, response), mapAccount);
 }
 export async function loadAccount(id: string, signal?: AbortSignal) {
   const { data, error, response } = await createFireflyClient().GET("/v1/accounts/{id}", { params: { path: { id } }, signal });
   return mapSingle(result(data, error, response), mapAccount);
 }
-export async function loadActivity(id: string, page: number, signal?: AbortSignal) {
-  const { data, error, response } = await createFireflyClient().GET("/v1/accounts/{id}/transactions", { params: { path: { id }, query: { page, limit: 50 } }, signal });
+export async function loadDatedBalance(account: Account, date: string, signal?: AbortSignal) {
+  const { data, error, response } = await createFireflyClient().GET("/v1/accounts/{id}", { params: { path: { id: account.id }, query: { date } }, signal });
+  return datedBalance(account, mapSingle(result(data, error, response), mapAccount), date);
+}
+export async function searchAccounts(name: string, page: number, signal?: AbortSignal) {
+  const { data, error, response } = await createFireflyClient().GET("/v1/search/accounts", { params: { query: { query: name, field: "name", type: "all", page, limit: 50 } }, signal });
+  return mapPage(result(data, error, response), mapAccount);
+}
+export async function loadActivity(id: string, page: number, signal?: AbortSignal, period?: { start: string; end: string }) {
+  const { data, error, response } = await createFireflyClient().GET("/v1/accounts/{id}/transactions", { params: { path: { id }, query: { page, limit: 50, ...(accountActivityQueryPeriod(period) ?? {}) } }, signal });
   return mapPage(result(data, error, response), mapTransaction);
 }
 export async function loadCurrencies(signal?: AbortSignal) {
@@ -62,7 +70,7 @@ export async function createAccount(form: AccountForm) {
   return mapSingle(result(data, error, response), mapAccount);
 }
 export async function updateAccount(account: Account, changes: Parameters<typeof updateAccountBody>[1]) {
-  const body = updateAccountBody(account, changes);
+  const body: components["schemas"]["AccountUpdate"] = updateAccountBody(account, changes);
   const { data, error, response } = await createFireflyClient().PUT("/v1/accounts/{id}", { params: { path: { id: account.id } }, body });
   return mapSingle(result(data, error, response), mapAccount);
 }

@@ -1,0 +1,91 @@
+EXPOSED GET /v1/autocomplete/accounts
+EXPOSED GET /v1/autocomplete/bills
+EXPOSED GET /v1/autocomplete/budgets
+EXPOSED GET /v1/autocomplete/categories
+EXPOSED GET /v1/autocomplete/currencies
+EXPOSED GET /v1/autocomplete/object-groups
+EXPOSED GET /v1/autocomplete/piggy-banks
+EXPOSED GET /v1/autocomplete/recurring
+EXPOSED GET /v1/autocomplete/rule-groups
+EXPOSED GET /v1/autocomplete/rules
+EXPOSED GET /v1/autocomplete/subscriptions
+EXPOSED GET /v1/autocomplete/tags
+EXPOSED GET /v1/autocomplete/transaction-types
+EXPOSED GET /v1/autocomplete/transactions-with-meta
+EXPOSED GET /v1/chart/account/overview
+EXPOSED GET /v1/chart/balance/balance
+EXPOSED GET /v1/chart/budget/overview
+EXPOSED GET /v1/chart/budget/overview-with-limits
+EXPOSED GET /v1/chart/category/overview
+EXPOSED GET /v1/data/export/transactions
+EXPOSED GET /v1/insight/expense/expense
+EXPOSED GET /v1/insight/expense/asset
+EXPOSED GET /v1/insight/income/revenue
+EXPOSED GET /v1/insight/income/asset
+EXPOSED GET /v1/insight/transfer/asset
+EXPOSED GET /v1/insight/expense/bill
+EXPOSED GET /v1/insight/expense/no-bill
+EXPOSED GET /v1/insight/expense/budget
+EXPOSED GET /v1/insight/expense/no-budget
+EXPOSED GET /v1/insight/income/category
+EXPOSED GET /v1/insight/income/no-category
+EXPOSED GET /v1/insight/transfer/category
+EXPOSED GET /v1/insight/transfer/no-category
+EXPOSED GET /v1/insight/expense/tag
+EXPOSED GET /v1/insight/expense/no-tag
+EXPOSED GET /v1/insight/income/tag
+EXPOSED GET /v1/insight/income/no-tag
+EXPOSED GET /v1/insight/transfer/tag
+EXPOSED GET /v1/insight/transfer/no-tag
+EXPOSED GET /v1/insight/transfer/total
+EXPOSED GET /v1/accounts/{id}/attachments
+EXPOSED GET /v1/accounts/{id}/piggy-banks
+EXPOSED DELETE /v1/accounts/{id}
+EXPOSED GET /v1/available-budgets
+EXPOSED GET /v1/available-budgets/{id}
+EXPOSED GET /v1/bills/{id}/attachments
+EXPOSED GET /v1/bills/{id}/rules
+EXPOSED GET /v1/budgets/{id}/limits/{limitId}/transactions
+EXPOSED GET /v1/budgets/{id}/transactions
+EXPOSED GET /v1/budgets/{id}/attachments
+EXPOSED GET /v1/budgets/transactions-without-budget
+EXPOSED GET /v1/categories/{id}/transactions
+EXPOSED GET /v1/categories/{id}/attachments
+EXPOSED GET /v1/categories/{id}
+EXPOSED GET /v1/piggy-banks/{id}/events
+EXPOSED GET /v1/piggy-banks/{id}/attachments
+EXPOSED GET /v1/piggy-banks/{id}/accounts
+EXPOSED GET /v1/recurrences/{id}/transactions
+EXPOSED POST /v1/recurrences/{id}/trigger
+EXPOSED POST /v1/rule-groups/{id}/trigger
+EXPOSED GET /v1/rules/validate-expression
+EXPOSED GET /v1/tags/{tag}/attachments
+EXPOSED GET /v1/tags/{tag}/transactions
+EXPOSED GET /v1/tags/{tag}
+EXPOSED GET /v1/currencies/{code}/accounts
+EXPOSED GET /v1/currencies/{code}/available-budgets
+EXPOSED GET /v1/currencies/{code}/bills
+EXPOSED GET /v1/currencies/{code}/budget-limits
+EXPOSED GET /v1/currencies/{code}/recurrences
+EXPOSED GET /v1/currencies/{code}/rules
+EXPOSED GET /v1/currencies/{code}/transactions
+EXPOSED GET /v1/currencies/{code}/cer
+EXPOSED GET /v1/currencies/{code}
+EXPOSED GET /v1/currencies/primary
+EXPOSED GET /v1/currencies/default
+EXPOSED GET /v1/transactions/{id}/attachments
+EXPOSED GET /v1/transactions/{id}/piggy-bank-events
+EXPOSED GET /v1/search/transactions/count
+EXPOSED GET /v1/about
+EXPOSED GET /v1/about/user
+EXPOSED undocumented-method case PUT /v1/budgets/transactions-without-budget
+EXPOSED undocumented-method case DELETE /v1/budgets/transactions-without-budget
+EXPOSED undocumented-method case PUT /v1/rules/validate-expression
+EXPOSED undocumented-method case DELETE /v1/rules/validate-expression
+EXPOSED extra DELETE /v1/accounts/123
+EXPOSED extra POST /v1/recurrences/123/trigger
+EXPOSED extra POST /v1/rule-groups/123/trigger
+EXPOSED extra GET /v1/accounts/not-an-id
+EXPOSED extra GET /v1/rules/validate-expression
+Schema cases: 244; expected UI operations: 73; allowed: 153; unexpected allowed: 80; missing UI: 0
+Method matrix: 1225 cases; extra mismatches beyond schema cases: 4

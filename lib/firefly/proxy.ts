@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import operations from "./generated/operations.json";
 import { currencyActionRoute, isManagedCurrencyCode } from "./currency-management-model";
 import type { Credentials } from "./session-crypto";
 
@@ -8,21 +7,96 @@ export function normalizedPath(parts: string[]): string[] | null {
   if (!path.length || path.some(part => !part || part === "." || part === ".." || /[\\/%\x00-\x1f\x7f]/.test(part))) return null;
   return path;
 }
+// Reviewed browser operations only. The generated API inventory is not authorization policy.
+// See docs/PROXY-ALLOWLIST.md and the pinned snapshot in tests/proxy-allowlist.test.ts.
+export const reviewedProxyOperations = Object.freeze([
+  "DELETE /v1/bills/{id}",
+  "DELETE /v1/budgets/{id}",
+  "DELETE /v1/budgets/{id}/limits/{id}",
+  "DELETE /v1/categories/{id}",
+  "DELETE /v1/currencies/{code}",
+  "DELETE /v1/piggy-banks/{id}",
+  "DELETE /v1/recurrences/{id}",
+  "DELETE /v1/rule-groups/{id}",
+  "DELETE /v1/rules/{id}",
+  "DELETE /v1/tags/{id}",
+  "DELETE /v1/transactions/{id}",
+  "GET /v1/accounts",
+  "GET /v1/accounts/{id}",
+  "GET /v1/accounts/{id}/transactions",
+  "GET /v1/autocomplete/transactions",
+  "GET /v1/bills",
+  "GET /v1/bills/{id}",
+  "GET /v1/bills/{id}/transactions",
+  "GET /v1/budgets",
+  "GET /v1/budgets/{id}",
+  "GET /v1/budgets/{id}/limits",
+  "GET /v1/budgets/{id}/limits/{id}",
+  "GET /v1/categories",
+  "GET /v1/currencies",
+  "GET /v1/insight/expense/category",
+  "GET /v1/insight/expense/no-category",
+  "GET /v1/insight/expense/total",
+  "GET /v1/insight/income/total",
+  "GET /v1/piggy-banks",
+  "GET /v1/piggy-banks/{id}",
+  "GET /v1/preferences/convert_to_primary",
+  "GET /v1/recurrences",
+  "GET /v1/recurrences/{id}",
+  "GET /v1/rule-groups",
+  "GET /v1/rule-groups/{id}",
+  "GET /v1/rule-groups/{id}/rules",
+  "GET /v1/rules",
+  "GET /v1/rules/{id}",
+  "GET /v1/rules/{id}/test",
+  "GET /v1/search/accounts",
+  "GET /v1/search/transactions",
+  "GET /v1/summary/basic",
+  "GET /v1/tags",
+  "GET /v1/transactions",
+  "GET /v1/transactions/{id}",
+  "POST /v1/accounts",
+  "POST /v1/bills",
+  "POST /v1/budgets",
+  "POST /v1/budgets/{id}/limits",
+  "POST /v1/categories",
+  "POST /v1/currencies",
+  "POST /v1/currencies/{code}/disable",
+  "POST /v1/currencies/{code}/enable",
+  "POST /v1/currencies/{code}/primary",
+  "POST /v1/piggy-banks",
+  "POST /v1/recurrences",
+  "POST /v1/rule-groups",
+  "POST /v1/rules",
+  "POST /v1/rules/{id}/trigger",
+  "POST /v1/tags",
+  "POST /v1/transactions",
+  "PUT /v1/accounts/{id}",
+  "PUT /v1/bills/{id}",
+  "PUT /v1/budgets/{id}",
+  "PUT /v1/budgets/{id}/limits/{id}",
+  "PUT /v1/categories/{id}",
+  "PUT /v1/currencies/{code}",
+  "PUT /v1/piggy-banks/{id}",
+  "PUT /v1/recurrences/{id}",
+  "PUT /v1/rule-groups/{id}",
+  "PUT /v1/rules/{id}",
+  "PUT /v1/tags/{id}",
+  "PUT /v1/transactions/{id}",
+] as const);
+
+const reviewedRoutes = reviewedProxyOperations.map(operation => {
+  const [method, route] = operation.split(" ");
+  return { method, segments: route.split("/").slice(2) };
+});
+
 export function allowedOperation(path: string[], method: string): boolean {
-  // Currency conversion was removed from v1.0. No exchange-rate routes are needed.
-  if (path[0] === "exchange-rates") return false;
-  if (path[0] === "preferences") return method === "GET" && path.length === 2 && path[1] === "convert_to_primary";
-  // Phase 4A: narrowly expose reviewed currency state and definition operations.
-  if (path[0] === "currencies" && ((method === "POST" && path.length === 1) ||
-      ((method === "PUT" || method === "DELETE") && path.length === 2 && isManagedCurrencyCode(path[1])))) return true;
-  if (method === "POST" && currencyActionRoute(path)) return true;
-  // T3.4: only this reviewed read-only rule preview is added to the generated allowlist.
-  if (method === "GET" && path.length === 3 && path[0] === "rules" && /^\d+$/.test(path[1]) && path[2] === "test") return true;
-  return operations.some(operation => {
-    if (operation.method !== method) return false;
-    const segments = operation.path.split("/").slice(2);
-    return segments.length === path.length && segments.every((segment, i) => /^\{[^}]+\}$/.test(segment) || segment === path[i]);
-  });
+  return reviewedRoutes.some(route => route.method === method &&
+    route.segments.length === path.length && route.segments.every((segment, i) => {
+      if (segment === "{id}") return /^[0-9]+$/.test(path[i]);
+      if (segment === "{code}") return isManagedCurrencyCode(path[i]);
+      return segment === path[i];
+    }));
 }
 const commonHeaders = {
   "Cache-Control": "no-store, private",

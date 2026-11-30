@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nextDay, reportDay, collectFiltered, relativeOrder } from './audit-contract.mjs';
+const tz='Asia/Manila';
+const group=(id,...dates)=>({id,attributes:{transactions:dates.map(date=>({date}))}});
+const page=(current_page,total_pages,total,data)=>({data,meta:{pagination:{current_page,total_pages,total}}});
+test('month boundary',()=>assert.equal(nextDay('2025-02-28'),'2025-03-01'));
+test('year boundary',()=>assert.equal(nextDay('2025-12-31'),'2026-01-01'));
+test('leap year',()=>assert.equal(nextDay('2024-02-28'),'2024-02-29'));
+test('late evening remains on reporting day',()=>assert.equal(reportDay('2025-02-28T23:50:00+08:00',tz),'2025-02-28'));
+test('different offset crosses reporting timezone boundary',()=>assert.equal(reportDay('2025-02-28T23:50:00-05:00',tz),'2025-03-01'));
+test('collect all pages before excluding adjacent-day splits',async()=>{
+  const seen=[];const data=[page(1,3,3,[group('1','2025-03-01T01:00:00+08:00')]),page(2,3,3,[group('2','2025-02-28T23:50:00+08:00','2025-02-28T23:50:00-05:00')]),page(3,3,3,[group('3','2025-02-28T01:00:00+08:00')])];
+  const result=await collectFiltered(async p=>{seen.push(p);return data[p-1];},'2025-02-28','2025-02-28',tz);assert.deepEqual(seen,[1,2,3]);assert.equal(result.length,2);assert.equal(result[0].date,'2025-02-28T23:50:00+08:00');
+});
+test('incomplete pages fail closed',async()=>assert.rejects(collectFiltered(async()=>page(1,1,2,[group('1','2025-02-28T01:00:00+08:00')]),'2025-02-28','2025-02-28',tz),/Incomplete/));
+test('duplicate pages fail closed',async()=>assert.rejects(collectFiltered(async p=>page(p,2,2,[group('1','2025-02-28T01:00:00+08:00')]),'2025-02-28','2025-02-28',tz),/Duplicate/));
+const acct=(id,order,type='asset')=>({id,attributes:{active:true,order,type}});
+test('renumbering is not reordering',()=>{const r=relativeOrder([acct('1',0),acct('2',1),acct('3',2)],[acct('1',3),acct('2',4),acct('3',0)],new Set(['3']));assert.equal(r[0].sameSequence,true);});
+test('relative reorder detected',()=>assert.equal(relativeOrder([acct('1',0),acct('2',1)],[acct('1',1),acct('2',0)],new Set())[0].sameSequence,false));
+test('order ties flagged as ambiguous',()=>assert.equal(relativeOrder([acct('1',0),acct('2',0)],[acct('1',1),acct('2',2)],new Set())[0].ties,true));

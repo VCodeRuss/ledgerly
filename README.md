@@ -6,7 +6,7 @@ Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a c
 
 > Ledgerly is an unofficial, independent project and is not affiliated with or endorsed by Firefly III. **An existing Firefly III installation is required.** Tested backend: **Firefly III 6.7.8** (REST API v1). Back up your Firefly III installation before trying any new frontend; start with a disposable instance if possible.
 
-[![Listed in Firefly III Docs](https://shields.io)](https://firefly-iii.org)
+[![Listed in Firefly III Docs](https://img.shields.io/badge/Firefly%20III%20Docs-Listed-blue)](https://docs.firefly-iii.org/)
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/VCodeRuss/ledgerly/releases) · [Docker package](https://github.com/VCodeRuss/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/VCodeRuss/ledgerly/issues)
 
@@ -29,7 +29,7 @@ All screenshots use fictional demo data.
 
 ## Quick start with Docker
 
-You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The Docker image is available for Linux AMD64 and ARM64 through GitHub Container Registry.
+You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64; the versioned image below requires the v1.1.0 package to be published first. Until that image is available, use the previously published 1.0.1 tag.
 
 ### 1. Create `compose.yaml`
 
@@ -38,7 +38,7 @@ In a new, empty directory, save this file:
 ```yaml
 services:
   ledgerly:
-    image: ghcr.io/vcoderuss/ledgerly:1.0.1
+    image: ghcr.io/vcoderuss/ledgerly:1.1.0
     init: true
     restart: unless-stopped
     security_opt:
@@ -102,12 +102,16 @@ To stop Ledgerly, run `docker compose stop`. To start it again, run `docker comp
 ## Features
 
 - Responsive dashboard and navigation, light and dark themes.
-- Accounts, income, expenses, split transactions and transfers.
+- Asset accounts with account roles, credit-card payment metadata, bank identifiers, notes and virtual balances.
+- Liability accounts (loans, debts and mortgages), with guided borrowing, repayment, lending and receiving repayment in the same currency.
+- Expense and revenue accounts, account-name search, archiving/restoring and native ordering for active asset and liability accounts.
+- Account transaction period filters and native historical closing balances for assets and liabilities, with opening-balance explanations.
+- Income, expenses, split transactions and transfers.
 - Multi-currency transfers, custom currency management and per-currency net worth.
 - Categories, tags, budgets, subscriptions and savings goals.
 - Recurring transaction schedules, rules, reports and report CSV export.
 - Optional link to the separately installed Firefly III Data Importer.
-- Docker deployment with demo mode disabled by default and non-root runtime.
+- Docker deployment with demo mode disabled by default and non-root runtime; an explicit reviewed API method/path allowlist ([route inventory](docs/PROXY-ALLOWLIST.md)).
 
 ## Advanced setup and documentation
 
@@ -184,7 +188,7 @@ After modifying `.env`, apply it with `docker compose up -d --force-recreate led
 <details>
 <summary><strong>Security, backups, recurring transactions and imports</strong></summary>
 
-Ledgerly handles the PAT on the server and stores it in an authenticated-encrypted, HttpOnly, SameSite=Strict session cookie (Secure on HTTPS). The session is browser-held, not a plaintext token accessible to JavaScript. Writes require the configured origin; API forwarding uses a method and path allowlist and a single trusted upstream. Production pages use a nonce-based CSP. The image runs as a non-root user, excludes the Ledgerly seed script and does not include npm/Yarn tooling. Production Compose forces demo mode off and does not inject a managed PAT.
+Ledgerly handles the PAT on the server and stores it in an authenticated-encrypted, HttpOnly, SameSite=Strict session cookie (Secure on HTTPS). The session is browser-held, not a plaintext token accessible to JavaScript. Writes require the configured origin; API forwarding uses an explicit reviewed method/path allowlist and a single trusted upstream. Unsupported routes (including account deletion) are denied; resource identifiers are numeric, with narrowly validated currency-code routes and a literal conversion-preference read. Production pages use a nonce-based CSP. The image runs as a non-root user, excludes the Ledgerly seed script and does not include npm/Yarn tooling. Production Compose forces demo mode off and does not inject a managed PAT.
 
 Keep `.env` private, owner-readable where possible, and do not share configuration dumps or screenshots containing credentials. Shell variables can override `.env` values in Compose. Keep one session secret per installation; rotating it invalidates sessions. Sessions last up to seven days. Revoke compromised tokens in Firefly III. See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
@@ -251,7 +255,7 @@ npm run dev
 
 Set `LEDGERLY_ORIGIN` and `FIREFLY_URL` for your native development environment. See [.env.example](.env.example). `npm start` runs a native production build. The Dockerfile uses Next.js standalone output and bundled static assets.
 
-Automated browser tests use isolated synthetic data and do not require your Firefly III PAT. See [e2e/README.md](e2e/README.md):
+Fixture browser tests use isolated synthetic data and do not require your Firefly III PAT. The separate real-backend account suite requires a disposable Firefly III 6.7.8 instance and a synthetic user token, never a personal token. See [e2e/README.md](e2e/README.md):
 
 ```sh
 npm ci --prefix e2e --no-audit --no-fund
@@ -260,17 +264,26 @@ npm run --prefix e2e test:fixture
 npm run --prefix e2e test
 ```
 
-The v1.0.0 clean-checkout run passed 12/12 Chromium scenarios against synthetic fixtures. The v1.0.1 hardened local image built successfully, ran as UID 1000 with demo disabled, and the local Trivy scan reported zero secrets and zero fixable high/critical findings at the time of the scan. Remaining upstream vulnerabilities are not necessarily absent or harmless. See [image preflight notes](docs/image-preflight.md) and [publishing notes](PUBLISHING.md). Multi-architecture GHCR build and anonymous installation are verified separately from the local build.
+For live account regression, see [the disposable integration harness](integration/README.md) and run `npm run --prefix e2e test:accounts` after setting up its isolated backend. Do not use a personal or development Firefly instance.
+
+**v1.1.0 release-candidate verification:** maintainer-supplied output shows lint, TypeScript and production build exit 0; 309/309 Vitest tests in 36 files; and 18/18 fixture Chromium scenarios (including the HTTP proxy denial regression). The maintainer reported 7/7 real-backend account scenarios and clean completion of the independent API read-back against Firefly III 6.7.8. A separate read-only single-day Transactions probe passed. These checks are scoped to the tested synthetic cases, not a guarantee of all accounting behavior or cross-browser compatibility.
+
+The v1.0.1 hardened image checks were historical results, not a new v1.1.0 image scan. See [image preflight notes](docs/image-preflight.md) and [publishing notes](PUBLISHING.md). The v1.1.0 multi-architecture registry build and image-only installation have not yet been verified.
 
 </details>
 
 ## Known limitations
 
 - Firefly III 6.7.8 is the tested backend baseline; other versions are not established as compatible.
-- Net worth is displayed separately for each native currency, not combined through exchange-rate conversion. When native summaries cannot be verified, Ledgerly explicitly labels the account-balance fallback.
-- Simulated mobile Dashboard Lighthouse performance was 77 in v1.0.0 (below the target of 90); desktop was reported as 99. A minor mobile budget-month input truncation was also observed. No new performance measurement was made for v1.0.1.
+- Dashboard income, spending and saved-this-period values, and the income vs. expense report, follow Firefly III's classification. Loan and debt principal movements may appear as income or spending. These are not adjusted accounting statements.
+- Net worth is displayed separately for each native currency. The account-balance fallback includes applicable virtual balance adjustments and may differ from Firefly III's own net worth. Combined converted net worth and converted-mode balance semantics are not yet supported/verified.
+- Liability opening balances and directions are read-only after creation; the tested opening-balance PUT returned HTTP 500. Guided liability movements support same-currency accounts only. Existing liability movements cannot be edited through the generic transaction editor; use the native Firefly III interface where appropriate.
+- Firefly III may renumber accounts when positions or active status change; expense and revenue accounts do not expose native positions. Changing away from a credit-card account role can clear its payment metadata in Firefly III.
+- Single-day filtering on the Transactions page passed in the tested +08:00 timezone. Account-specific transaction reads require a widened request and local filtering; the bills endpoint also rejects equal start/end dates. Broader date-range standardization and additional timezone configurations are not verified.
+- The mobile budget-month layout fix passed fixture Chromium tests at 320, 375, 390, 768 and 1440 pixels in both themes. No new Lighthouse measurement was made for the final v1.1.0 release candidate; prior mobile performance was below target.
 - Firefly III handles accounting, exchange-rate administration, recurrence execution, backups and restore. Imports use the separately installed Data Importer.
-- Automated budget setup/rollover, reconciliation, receipt attachments and full transaction export are outside the current scope. Report CSV export is supported.
+- Automated budget setup/rollover, reconciliation, receipt attachments and full transaction export remain outside the current scope. Report CSV export is supported.
+- Native-UI comparison of liability movements, Revision 2.2 spec amendments, the converted-mode contract probe and the M2 foreign-amount contract probe are deferred until after release.
 - Chromium E2E results do not establish full cross-browser compatibility or backend accounting correctness.
 
 ## About, license and contributions

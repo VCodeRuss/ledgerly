@@ -67,3 +67,28 @@ Record actual pass/fail/not run for each item. Do not publish or tag until the T
 ## Release screenshots (opt-in)
 
 See the release checklist. Set `LEDGERLY_RELEASE_SCREENSHOTS=1` only for the separate capture run, then remove it. Normal E2E runs still select the original 12 scenarios. Screenshot capture uses the demo process created by the isolated runner, not your existing port 3001. Its reports are separate from the normal acceptance report.
+
+## Real Firefly account browser suite (M1.1/M1.2)
+
+Run `npm run --prefix e2e test:accounts` from the repository root. The guarded integration harness must already be seeded and running; enter only its disposable PAT from port 18080. See `integration/README.md` for the workflow. This command runs targeted application checks and three real-backend Playwright scenarios, including exact persisted account metadata and all four guided liability actions. It does not replace the existing fixture suite. No credentials are passed to the browser, no application runtime config is changed, and no Docker volumes are deleted. Reports and screenshots are in the existing ignored report/result directories under `accounts-real`.
+
+Account browser checks use a 15-second action/assertion timeout, a 30-second navigation/write-response timeout and a 150-second per-scenario limit. The runner prints synthetic account creation, save, movement selection and responsive screenshot steps. A failed scenario is not retried automatically. The direct Firefly ledger verification remains required after all browser scenarios pass.
+
+### M1.3 account search and counterparty periods
+
+`npm run --prefix e2e test:accounts` also runs the expense/revenue scenario. Reuses the guarded disposable Firefly instance and token; never use the personal token. The scenario creates three uniquely named accounts through the UI, seeds four synthetic dated entries through the managed API (rules and webhooks disabled), verifies search, rename, note preservation, notes editing, inclusive single-day filtering and invalid dates, and captures twelve additional responsive screenshots. The runner independently checks the saved metadata, exact amounts, transaction dates and account IDs, absence of duplicates, and unchanged synthetic cash and M0.3 fixture. The existing M1.1/M1.2 tests remain enabled. No new npm dependency.
+
+
+M1.3 single-day compatibility: the UI keeps the chosen inclusive day and filters individual splits locally; the account-activity request alone uses the next calendar day as its upper bound. The real test seeds an adjacent-day entry to detect accidental inclusion. The fixture models strict upstream date validation.
+
+## Budget month picker responsive regression (M1.3 follow-up)
+
+Run `npm run --prefix e2e test -- --grep "budget month picker"` from the source root. The isolated fixture runner still installs locked dependencies, runs application checks and builds; only the five matching browser scenarios run. No Firefly token or Docker stack is needed. Tests cover 320, 375, 390, 768 and 1440 px in both themes, native input width (including room for the longest English month and calendar indicator), full month heading, stacked mobile controls, side-by-side wider controls, previous/next/reset, and horizontal overflow. Ten screenshots of the period card are attached to the HTML report in `e2e/playwright-report` for visual inspection. The geometry check is a layout regression guard, not a pixel-level proof of native text rendering on every OS or locale. These scenarios also run in the normal unfiltered fixture suite; the separate real account suite is unchanged.
+
+### M1.4 — native status and ordering
+
+`npm run --prefix e2e test:accounts` now runs six live browser scenarios (M1.1–M1.4) and the full ESLint gate. The two new scenarios cover archive/restore for every supported account group, the native inactive list, archived name filtering, metadata preservation, native position selection for assets and liabilities, read-back and displayed order. Only newly created synthetic account IDs are written. Firefly itself can renumber other accounts; the runner still verifies the original financial fixture. A native order value is not a permanent account identifier. Expense and revenue accounts have no native order field. The position editor offers only reported positions in the same native type (and liability subtype), does not send bulk updates, and refreshes the stored position after saving. Live execution is required to confirm liability order writes; the prior contract only explicitly exercised asset order writes. No production or personal database is used.
+
+### M1.5 — account details
+
+The live account runner now includes a seventh browser scenario. It checks historical balances of the original PHP and USD seeded accounts before and after their opening dates, preserves current balance display while changing the historical date, checks inclusive activity periods and empty states, and tests a new synthetic liability's signed historical balance. The seeded accounts are read-only in this test. A historical balance is the native end-of-day balance for the explicitly requested date, not a forecast or a local reconstruction; the existing four-week chart and the activity filter remain independent. Unknown/mismatched dates, currencies and unavailable values are not replaced by current balances. The fixture server supports explicit dated detail responses for its fixed sample dates only.

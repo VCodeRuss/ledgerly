@@ -1,0 +1,1623 @@
+[
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/accounts",
+    "path": "/v1/autocomplete/accounts",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/bills",
+    "path": "/v1/autocomplete/bills",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/budgets",
+    "path": "/v1/autocomplete/budgets",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/categories",
+    "path": "/v1/autocomplete/categories",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/currencies",
+    "path": "/v1/autocomplete/currencies",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/object-groups",
+    "path": "/v1/autocomplete/object-groups",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/piggy-banks",
+    "path": "/v1/autocomplete/piggy-banks",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/recurring",
+    "path": "/v1/autocomplete/recurring",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/rule-groups",
+    "path": "/v1/autocomplete/rule-groups",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/rules",
+    "path": "/v1/autocomplete/rules",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/subscriptions",
+    "path": "/v1/autocomplete/subscriptions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/tags",
+    "path": "/v1/autocomplete/tags",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/transaction-types",
+    "path": "/v1/autocomplete/transaction-types",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/transactions",
+    "path": "/v1/autocomplete/transactions",
+    "callers": [
+      "lib/firefly/transaction-editor-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/autocomplete/transactions-with-meta",
+    "path": "/v1/autocomplete/transactions-with-meta",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/chart/account/overview",
+    "path": "/v1/chart/account/overview",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/chart/balance/balance",
+    "path": "/v1/chart/balance/balance",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/chart/budget/overview",
+    "path": "/v1/chart/budget/overview",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/chart/budget/overview-with-limits",
+    "path": "/v1/chart/budget/overview-with-limits",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/chart/category/overview",
+    "path": "/v1/chart/category/overview",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/data/bulk/transactions",
+    "path": "/v1/data/bulk/transactions",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/data/destroy",
+    "path": "/v1/data/destroy",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/accounts",
+    "path": "/v1/data/export/accounts",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/bills",
+    "path": "/v1/data/export/bills",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/subscriptions",
+    "path": "/v1/data/export/subscriptions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/budgets",
+    "path": "/v1/data/export/budgets",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/categories",
+    "path": "/v1/data/export/categories",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/piggy-banks",
+    "path": "/v1/data/export/piggy-banks",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/recurring",
+    "path": "/v1/data/export/recurring",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/rules",
+    "path": "/v1/data/export/rules",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/tags",
+    "path": "/v1/data/export/tags",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/data/export/transactions",
+    "path": "/v1/data/export/transactions",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/data/purge",
+    "path": "/v1/data/purge",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/expense",
+    "path": "/v1/insight/expense/expense",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/asset",
+    "path": "/v1/insight/expense/asset",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/revenue",
+    "path": "/v1/insight/income/revenue",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/asset",
+    "path": "/v1/insight/income/asset",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/transfer/asset",
+    "path": "/v1/insight/transfer/asset",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/bill",
+    "path": "/v1/insight/expense/bill",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/no-bill",
+    "path": "/v1/insight/expense/no-bill",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/budget",
+    "path": "/v1/insight/expense/budget",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/no-budget",
+    "path": "/v1/insight/expense/no-budget",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/category",
+    "path": "/v1/insight/expense/category",
+    "callers": [
+      "lib/firefly/dashboard-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/no-category",
+    "path": "/v1/insight/expense/no-category",
+    "callers": [
+      "lib/firefly/dashboard-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/category",
+    "path": "/v1/insight/income/category",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/no-category",
+    "path": "/v1/insight/income/no-category",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/transfer/category",
+    "path": "/v1/insight/transfer/category",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/transfer/no-category",
+    "path": "/v1/insight/transfer/no-category",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/tag",
+    "path": "/v1/insight/expense/tag",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/no-tag",
+    "path": "/v1/insight/expense/no-tag",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/tag",
+    "path": "/v1/insight/income/tag",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/no-tag",
+    "path": "/v1/insight/income/no-tag",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/transfer/tag",
+    "path": "/v1/insight/transfer/tag",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/transfer/no-tag",
+    "path": "/v1/insight/transfer/no-tag",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/expense/total",
+    "path": "/v1/insight/expense/total",
+    "callers": [
+      "lib/firefly/reports-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/income/total",
+    "path": "/v1/insight/income/total",
+    "callers": [
+      "lib/firefly/reports-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/insight/transfer/total",
+    "path": "/v1/insight/transfer/total",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/accounts/{id}/transactions",
+    "path": "/v1/accounts/123/transactions",
+    "callers": [
+      "lib/firefly/accounts-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/accounts/{id}/attachments",
+    "path": "/v1/accounts/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/accounts/{id}/piggy-banks",
+    "path": "/v1/accounts/123/piggy-banks",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/accounts",
+    "path": "/v1/accounts",
+    "callers": [
+      "lib/firefly/accounts-api.ts",
+      "lib/firefly/combined-net-worth-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/accounts",
+    "path": "/v1/accounts",
+    "callers": [
+      "lib/firefly/accounts-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/accounts/{id}",
+    "path": "/v1/accounts/123",
+    "callers": [
+      "lib/firefly/accounts-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/accounts/{id}",
+    "path": "/v1/accounts/123",
+    "callers": [
+      "lib/firefly/account-order-api.ts",
+      "lib/firefly/accounts-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/accounts/{id}",
+    "path": "/v1/accounts/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/attachments",
+    "path": "/v1/attachments",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/attachments",
+    "path": "/v1/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/attachments/{id}",
+    "path": "/v1/attachments/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/attachments/{id}",
+    "path": "/v1/attachments/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/attachments/{id}",
+    "path": "/v1/attachments/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/attachments/{id}/download",
+    "path": "/v1/attachments/123/download",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/attachments/{id}/upload",
+    "path": "/v1/attachments/123/upload",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/available-budgets",
+    "path": "/v1/available-budgets",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/available-budgets/{id}",
+    "path": "/v1/available-budgets/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/bills/{id}/attachments",
+    "path": "/v1/bills/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/bills/{id}/rules",
+    "path": "/v1/bills/123/rules",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/bills/{id}/transactions",
+    "path": "/v1/bills/123/transactions",
+    "callers": [
+      "lib/firefly/subscriptions-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/bills",
+    "path": "/v1/bills",
+    "callers": [
+      "lib/firefly/dashboard-api.ts",
+      "lib/firefly/subscriptions-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/bills",
+    "path": "/v1/bills",
+    "callers": [
+      "lib/firefly/subscriptions-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/bills/{id}",
+    "path": "/v1/bills/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts",
+      "lib/firefly/subscriptions-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/bills/{id}",
+    "path": "/v1/bills/123",
+    "callers": [
+      "lib/firefly/subscriptions-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/bills/{id}",
+    "path": "/v1/bills/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/{id}/limits/{limitId}/transactions",
+    "path": "/v1/budgets/123/limits/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/{id}/limits",
+    "path": "/v1/budgets/123/limits",
+    "callers": [
+      "lib/firefly/budgets-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/budgets/{id}/limits",
+    "path": "/v1/budgets/123/limits",
+    "callers": [
+      "lib/firefly/budgets-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/{id}/limits/{limitId}",
+    "path": "/v1/budgets/123/limits/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/budgets/{id}/limits/{limitId}",
+    "path": "/v1/budgets/123/limits/123",
+    "callers": [
+      "lib/firefly/budgets-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/budgets/{id}/limits/{limitId}",
+    "path": "/v1/budgets/123/limits/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budget-limits",
+    "path": "/v1/budget-limits",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/{id}/transactions",
+    "path": "/v1/budgets/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/{id}/attachments",
+    "path": "/v1/budgets/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/transactions-without-budget",
+    "path": "/v1/budgets/transactions-without-budget",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets",
+    "path": "/v1/budgets",
+    "callers": [
+      "lib/firefly/budgets-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/budgets",
+    "path": "/v1/budgets",
+    "callers": [
+      "lib/firefly/budgets-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/budgets/{id}",
+    "path": "/v1/budgets/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/budgets/{id}",
+    "path": "/v1/budgets/123",
+    "callers": [
+      "lib/firefly/budgets-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/budgets/{id}",
+    "path": "/v1/budgets/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/categories/{id}/transactions",
+    "path": "/v1/categories/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/categories/{id}/attachments",
+    "path": "/v1/categories/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/categories",
+    "path": "/v1/categories",
+    "callers": [
+      "lib/firefly/classification-api.ts",
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/categories",
+    "path": "/v1/categories",
+    "callers": [
+      "lib/firefly/classification-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/categories/{id}",
+    "path": "/v1/categories/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/categories/{id}",
+    "path": "/v1/categories/123",
+    "callers": [
+      "lib/firefly/classification-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/categories/{id}",
+    "path": "/v1/categories/123",
+    "callers": [
+      "lib/firefly/classification-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/exchange-rates",
+    "path": "/v1/exchange-rates",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/exchange-rates",
+    "path": "/v1/exchange-rates",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/exchange-rates/{id}",
+    "path": "/v1/exchange-rates/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/exchange-rates/{id}",
+    "path": "/v1/exchange-rates/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/exchange-rates/{id}",
+    "path": "/v1/exchange-rates/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/exchange-rates/{from}/{to}",
+    "path": "/v1/exchange-rates/123/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/exchange-rates/{from}/{to}",
+    "path": "/v1/exchange-rates/123/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/exchange-rates/{from}/{to}/{date}",
+    "path": "/v1/exchange-rates/123/123/2025-01-02",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/exchange-rates/{from}/{to}/{date}",
+    "path": "/v1/exchange-rates/123/123/2025-01-02",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/exchange-rates/{from}/{to}/{date}",
+    "path": "/v1/exchange-rates/123/123/2025-01-02",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/exchange-rates/by-date/{date}",
+    "path": "/v1/exchange-rates/by-date/2025-01-02",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/exchange-rates/by-currencies/{from}/{to}",
+    "path": "/v1/exchange-rates/by-currencies/123/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/link-types/{id}/transactions",
+    "path": "/v1/link-types/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/link-types",
+    "path": "/v1/link-types",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/link-types",
+    "path": "/v1/link-types",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/link-types/{id}",
+    "path": "/v1/link-types/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/link-types/{id}",
+    "path": "/v1/link-types/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/link-types/{id}",
+    "path": "/v1/link-types/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transaction-links",
+    "path": "/v1/transaction-links",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/transaction-links",
+    "path": "/v1/transaction-links",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transaction-links/{id}",
+    "path": "/v1/transaction-links/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/transaction-links/{id}",
+    "path": "/v1/transaction-links/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/transaction-links/{id}",
+    "path": "/v1/transaction-links/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/object-groups/{id}/piggy-banks",
+    "path": "/v1/object-groups/123/piggy-banks",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/object-groups/{id}/bills",
+    "path": "/v1/object-groups/123/bills",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/object-groups",
+    "path": "/v1/object-groups",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/object-groups/{id}",
+    "path": "/v1/object-groups/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/object-groups/{id}",
+    "path": "/v1/object-groups/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/object-groups/{id}",
+    "path": "/v1/object-groups/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/piggy-banks/{id}/events",
+    "path": "/v1/piggy-banks/123/events",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/piggy-banks/{id}/attachments",
+    "path": "/v1/piggy-banks/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/piggy-banks/{id}/accounts",
+    "path": "/v1/piggy-banks/123/accounts",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/piggy-banks",
+    "path": "/v1/piggy-banks",
+    "callers": [
+      "lib/firefly/dashboard-api.ts",
+      "lib/firefly/goals-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/piggy-banks",
+    "path": "/v1/piggy-banks",
+    "callers": [
+      "lib/firefly/goals-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/piggy-banks/{id}",
+    "path": "/v1/piggy-banks/123",
+    "callers": [
+      "lib/firefly/goals-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/piggy-banks/{id}",
+    "path": "/v1/piggy-banks/123",
+    "callers": [
+      "lib/firefly/goals-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/piggy-banks/{id}",
+    "path": "/v1/piggy-banks/123",
+    "callers": [
+      "lib/firefly/goals-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/recurrences/{id}/transactions",
+    "path": "/v1/recurrences/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/recurrences",
+    "path": "/v1/recurrences",
+    "callers": [
+      "lib/firefly/recurrences-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/recurrences",
+    "path": "/v1/recurrences",
+    "callers": [
+      "lib/firefly/recurrences-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/recurrences/{id}",
+    "path": "/v1/recurrences/123",
+    "callers": [
+      "lib/firefly/recurrences-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/recurrences/{id}",
+    "path": "/v1/recurrences/123",
+    "callers": [
+      "lib/firefly/recurrences-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/recurrences/{id}",
+    "path": "/v1/recurrences/123",
+    "callers": [
+      "lib/firefly/everyday-delete-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/recurrences/{id}/trigger",
+    "path": "/v1/recurrences/123/trigger",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rule-groups/{id}/rules",
+    "path": "/v1/rule-groups/123/rules",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rule-groups/{id}/test",
+    "path": "/v1/rule-groups/123/test",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/rule-groups/{id}/trigger",
+    "path": "/v1/rule-groups/123/trigger",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rule-groups",
+    "path": "/v1/rule-groups",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/rule-groups",
+    "path": "/v1/rule-groups",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rule-groups/{id}",
+    "path": "/v1/rule-groups/123",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/rule-groups/{id}",
+    "path": "/v1/rule-groups/123",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/rule-groups/{id}",
+    "path": "/v1/rule-groups/123",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rules/{id}/test",
+    "path": "/v1/rules/123/test",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/rules/{id}/trigger",
+    "path": "/v1/rules/123/trigger",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rules",
+    "path": "/v1/rules",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/rules",
+    "path": "/v1/rules",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rules/{id}",
+    "path": "/v1/rules/123",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/rules/{id}",
+    "path": "/v1/rules/123",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/rules/{id}",
+    "path": "/v1/rules/123",
+    "callers": [
+      "lib/firefly/rules-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/rules/validate-expression",
+    "path": "/v1/rules/validate-expression",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/subscriptions/{id}/attachments",
+    "path": "/v1/subscriptions/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/subscriptions/{id}/rules",
+    "path": "/v1/subscriptions/123/rules",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/subscriptions/{id}/transactions",
+    "path": "/v1/subscriptions/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/subscriptions",
+    "path": "/v1/subscriptions",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/subscriptions",
+    "path": "/v1/subscriptions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/subscriptions/{id}",
+    "path": "/v1/subscriptions/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/subscriptions/{id}",
+    "path": "/v1/subscriptions/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/subscriptions/{id}",
+    "path": "/v1/subscriptions/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/tags/{tag}/attachments",
+    "path": "/v1/tags/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/tags/{tag}/transactions",
+    "path": "/v1/tags/123/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/tags",
+    "path": "/v1/tags",
+    "callers": [
+      "lib/firefly/classification-api.ts",
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/tags",
+    "path": "/v1/tags",
+    "callers": [
+      "lib/firefly/classification-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/tags/{tag}",
+    "path": "/v1/tags/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/tags/{tag}",
+    "path": "/v1/tags/123",
+    "callers": [
+      "lib/firefly/classification-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/tags/{tag}",
+    "path": "/v1/tags/123",
+    "callers": [
+      "lib/firefly/classification-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/accounts",
+    "path": "/v1/currencies/PHP/accounts",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/available-budgets",
+    "path": "/v1/currencies/PHP/available-budgets",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/bills",
+    "path": "/v1/currencies/PHP/bills",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/budget-limits",
+    "path": "/v1/currencies/PHP/budget-limits",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/recurrences",
+    "path": "/v1/currencies/PHP/recurrences",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/rules",
+    "path": "/v1/currencies/PHP/rules",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/transactions",
+    "path": "/v1/currencies/PHP/transactions",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}/cer",
+    "path": "/v1/currencies/PHP/cer",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies",
+    "path": "/v1/currencies",
+    "callers": [
+      "lib/firefly/accounts-api.ts",
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/currencies",
+    "path": "/v1/currencies",
+    "callers": [
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/currencies/{code}/enable",
+    "path": "/v1/currencies/PHP/enable",
+    "callers": [
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/currencies/{code}/disable",
+    "path": "/v1/currencies/PHP/disable",
+    "callers": [
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/currencies/{code}/primary",
+    "path": "/v1/currencies/PHP/primary",
+    "callers": [
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/{code}",
+    "path": "/v1/currencies/PHP",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/currencies/{code}",
+    "path": "/v1/currencies/PHP",
+    "callers": [
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/currencies/{code}",
+    "path": "/v1/currencies/PHP",
+    "callers": [
+      "lib/firefly/currency-management-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/primary",
+    "path": "/v1/currencies/primary",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/currencies/default",
+    "path": "/v1/currencies/default",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transaction-journals/{id}/links",
+    "path": "/v1/transaction-journals/123/links",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transaction-journals/{id}",
+    "path": "/v1/transaction-journals/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/transaction-journals/{id}",
+    "path": "/v1/transaction-journals/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transactions/{id}/attachments",
+    "path": "/v1/transactions/123/attachments",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transactions/{id}/piggy-bank-events",
+    "path": "/v1/transactions/123/piggy-bank-events",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transactions",
+    "path": "/v1/transactions",
+    "callers": [
+      "lib/firefly/dashboard-api.ts",
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "POST",
+    "template": "/v1/transactions",
+    "path": "/v1/transactions",
+    "callers": [
+      "lib/firefly/liability-api.ts",
+      "lib/firefly/transaction-editor-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/transactions/{id}",
+    "path": "/v1/transactions/123",
+    "callers": [
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/transactions/{id}",
+    "path": "/v1/transactions/123",
+    "callers": [
+      "lib/firefly/transaction-editor-api.ts",
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/transactions/{id}",
+    "path": "/v1/transactions/123",
+    "callers": [
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/user-groups",
+    "path": "/v1/user-groups",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/user-groups/{id}",
+    "path": "/v1/user-groups/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/user-groups/{id}",
+    "path": "/v1/user-groups/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/search/accounts",
+    "path": "/v1/search/accounts",
+    "callers": [
+      "lib/firefly/accounts-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/search/transactions",
+    "path": "/v1/search/transactions",
+    "callers": [
+      "lib/firefly/transactions-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/search/transactions/count",
+    "path": "/v1/search/transactions/count",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/summary/basic",
+    "path": "/v1/summary/basic",
+    "callers": [
+      "lib/firefly/dashboard-api.ts"
+    ]
+  },
+  {
+    "method": "GET",
+    "template": "/v1/about",
+    "path": "/v1/about",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/about/user",
+    "path": "/v1/about/user",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/release-notes/{version}",
+    "path": "/v1/release-notes/123",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/batch/finish",
+    "path": "/v1/batch/finish",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/configuration",
+    "path": "/v1/configuration",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/configuration/{name}",
+    "path": "/v1/configuration/convert_to_primary",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/configuration/{name}",
+    "path": "/v1/configuration/convert_to_primary",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/cron/{cliToken}",
+    "path": "/v1/cron/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/users",
+    "path": "/v1/users",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/users",
+    "path": "/v1/users",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/users/{id}",
+    "path": "/v1/users/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/users/{id}",
+    "path": "/v1/users/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/users/{id}",
+    "path": "/v1/users/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/preferences",
+    "path": "/v1/preferences",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/preferences",
+    "path": "/v1/preferences",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/preferences/{name}",
+    "path": "/v1/preferences/convert_to_primary",
+    "callers": [
+      "lib/firefly/combined-net-worth-api.ts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/preferences/{name}",
+    "path": "/v1/preferences/convert_to_primary",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/webhooks/{id}/messages",
+    "path": "/v1/webhooks/123/messages",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/webhooks/{id}/messages/{messageId}",
+    "path": "/v1/webhooks/123/messages/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/webhooks/{id}/messages/{messageId}",
+    "path": "/v1/webhooks/123/messages/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/webhooks/{id}/messages/{messageId}/attempts",
+    "path": "/v1/webhooks/123/messages/123/attempts",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/webhooks/{id}/messages/{messageId}/attempts/{attemptId}",
+    "path": "/v1/webhooks/123/messages/123/attempts/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/webhooks/{id}/messages/{messageId}/attempts/{attemptId}",
+    "path": "/v1/webhooks/123/messages/123/attempts/123",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/webhooks/{id}/submit",
+    "path": "/v1/webhooks/123/submit",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/webhooks/{id}/trigger-transaction/{transactionId}",
+    "path": "/v1/webhooks/123/trigger-transaction/123",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/webhooks",
+    "path": "/v1/webhooks",
+    "callers": []
+  },
+  {
+    "method": "POST",
+    "template": "/v1/webhooks",
+    "path": "/v1/webhooks",
+    "callers": []
+  },
+  {
+    "method": "GET",
+    "template": "/v1/webhooks/{id}",
+    "path": "/v1/webhooks/123",
+    "callers": []
+  },
+  {
+    "method": "PUT",
+    "template": "/v1/webhooks/{id}",
+    "path": "/v1/webhooks/123",
+    "callers": []
+  },
+  {
+    "method": "DELETE",
+    "template": "/v1/webhooks/{id}",
+    "path": "/v1/webhooks/123",
+    "callers": []
+  }
+]

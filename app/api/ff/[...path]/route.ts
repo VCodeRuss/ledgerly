@@ -15,6 +15,7 @@ async function handle(request: Request, context: Context) {
   if (request.method !== "GET" && !sameOrigin(request)) return apiError("Cross-origin write rejected.", 403);
   if (process.env.DEMO === "1") {
     if (request.method !== "GET") return apiError("Demo mode is read-only.", 405);
+    if (!allowedOperation(path, request.method)) return apiError("API operation is not exposed by Ledgerly.", 404);
     const url = `${demoOrigin}/${path.map(encodeURIComponent).join("/")}${new URL(request.url).search}`;
     const response = await getResponse(handlers, new Request(url));
     return response ? safeResponse(response) : apiError("Demo endpoint not found.", 404);

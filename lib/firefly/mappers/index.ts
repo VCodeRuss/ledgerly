@@ -21,10 +21,13 @@ function primaryCurrency(a: CurrencyFields) {
 export function mapAccount(raw: unknown) {
   const { id, attributes: a } = resource<"AccountRead">(raw, "accounts");
   return { id, name: text(a.name, "account name"), type: text(a.type, "account type"), role: optionalText(a.account_role),
-    active: optionalBool(a.active), includeNetWorth: optionalBool(a.include_net_worth), currency: currency(a), primaryCurrency: primaryCurrency(a),
-    currentBalance: nullableDecimal(a.current_balance), primaryCurrentBalance: nullableDecimal(a.pc_current_balance),
+    active: optionalBool(a.active), order: optionalInteger(a.order), includeNetWorth: optionalBool(a.include_net_worth), currency: currency(a), primaryCurrency: primaryCurrency(a),
+    currentBalance: nullableDecimal(a.current_balance), currentBalanceDate: optionalText(a.current_balance_date), primaryCurrentBalance: nullableDecimal(a.pc_current_balance),
     openingBalance: nullableDecimal(a.opening_balance), openingBalanceDate: optionalText(a.opening_balance_date),
-    notes: optionalText(a.notes), iban: optionalText(a.iban), accountNumber: optionalText(a.account_number),
+    liabilityType: optionalText(a.liability_type), liabilityDirection: optionalText(a.liability_direction),
+    interest: a.interest === "" ? null : nullableDecimal(a.interest), interestPeriod: optionalText(a.interest_period), debtAmount: a.debt_amount === "" ? null : nullableDecimal(a.debt_amount),
+    notes: optionalText(a.notes), iban: optionalText(a.iban), bic: optionalText(a.bic), accountNumber: optionalText(a.account_number),
+    virtualBalance: nullableDecimal(a.virtual_balance), monthlyPaymentDate: optionalText(a.monthly_payment_date), creditCardType: optionalText(a.credit_card_type),
   };
 }
 export type Account = ReturnType<typeof mapAccount>;
@@ -35,6 +38,7 @@ export function mapTransactionSplit(raw: unknown) {
     order: optionalInteger(a.order), description: text(a.description), amount: decimalString(a.amount), currency: currency(a),
     primaryCurrency: primaryCurrency(a), primaryAmount: nullableDecimal(a.pc_amount), foreignAmount: nullableDecimal(a.foreign_amount),
     foreignCurrency: { code: optionalText(a.foreign_currency_code), symbol: optionalText(a.foreign_currency_symbol), decimalPlaces: optionalInteger(a.foreign_currency_decimal_places) },
+    sourceType: optionalText(a.source_type), destinationType: optionalText(a.destination_type),
     source: { id: optionalText(a.source_id), name: optionalText(a.source_name) },
     destination: { id: optionalText(a.destination_id), name: optionalText(a.destination_name) },
     category: { id: optionalText(a.category_id), name: optionalText(a.category_name) },

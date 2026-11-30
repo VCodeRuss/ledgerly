@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 
 const sample = JSON.parse(readFileSync(new URL('../mocks/fixtures.json', import.meta.url), 'utf8'));
+const dated = JSON.parse(readFileSync(new URL('../mocks/account-history.json', import.meta.url), 'utf8'));
 const token = 'ledgerly-e2e-fictional-token';
 const row = (type, id, attributes) => ({ type, id: String(id), attributes });
 const currency = (id, code, name, symbol, primary, enabled = true) => row('currencies', id, { code, name, symbol, primary, enabled, decimal_places: 2 });
@@ -20,6 +21,8 @@ function initial(phpDisabled = false) {
   data.conversion = false;
   data.fail = null;
   data.writes = [];
+  // Record attempts, not just successful mutations. No credentials or request bodies.
+  data.requests = [];
   data.next = 1000;
   return data;
 }
@@ -54,6 +57,7 @@ export async function startFixture(restart = async () => { throw Error('No app t
         if (url.pathname === '/__test/restart') { await restart(); return done(); }
         return missing();
       }
+      state.requests.push({ method, path: url.pathname });
       if (req.headers.authorization !== `Bearer ${token}`) return json(401, { message: 'Fixture token rejected' });
       if (!url.pathname.startsWith('/api/v1/')) return missing();
       const path = url.pathname.slice(8);
@@ -65,24 +69,33 @@ export async function startFixture(restart = async () => { throw Error('No app t
         if (path === 'preferences/convert_to_primary') return json(200, { data: row('preferences', 1, { name: 'convert_to_primary', data: state.conversion }) });
         if (path === 'summary/basic') return json(200, Object.fromEntries([['USD', '$', '11415.28'], ['PHP', '₱', '12345.67']].flatMap(([code, symbol, worth]) => ['net-worth', 'earned', 'spent', 'balance'].map(metric => [`${metric}-in-${code}`, { currency_code: code, currency_symbol: symbol, currency_decimal_places: 2, monetary_value: metric === 'net-worth' ? worth : '0.00' }]))));
         if (resource === 'insight' || resource === 'autocomplete') return json(200, []);
+        if (path === 'search/accounts') {
+          const term=(url.searchParams.get('query')||'').toLowerCase();
+          return json(200,paged(state.accounts.filter(a=>a.attributes.name.toLowerCase().includes(term)),url));
+        }
         if (path === 'search/transactions') {
           const query = url.searchParams.get('query') || '';
           const term = query.match(/description_contains:("(?:[^"\\]|\\.)*"|[^\s]+)/)?.[1];
           const search = term?.startsWith('"') ? JSON.parse(term) : term;
           return json(200, paged(state.transactions.filter(t => !search || t.attributes.transactions.some(s => s.description.toLowerCase().includes(search.toLowerCase()))), url));
         }
-        if (resource === 'accounts' && !id) return json(200, paged(state.accounts.map(a => ({ ...a, attributes: { ...a.attributes, current_balance_date: url.searchParams.get('date') || today() } })), url));
+        if (resource === 'accounts' && !id) return json(200, paged(state.accounts.filter(a => !url.searchParams.has('active') || String(a.attributes.active) === url.searchParams.get('active')).map(a => ({ ...a, attributes: { ...a.attributes, current_balance_date: url.searchParams.get('date') || today() } })), url));
         if (resource === 'budgets' && action === 'limits') {
           const rows = state.limits[id] || [];
           if (!subId) return json(200, paged(rows, url));
           const item = rows.find(r => r.id === subId);
           return item ? json(200, { data: item }) : missing();
         }
-        if (['accounts', 'bills'].includes(resource) && action === 'transactions') return json(200, paged(state.transactions.filter(t => t.attributes.transactions.some(s => resource === 'bills' ? s.bill_id === id : s.source_id === id || s.destination_id === id)), url));
+        if (resource === 'accounts' && action === 'transactions' && url.searchParams.get('start') && url.searchParams.get('end') && url.searchParams.get('start') >= url.searchParams.get('end')) return json(422, {message:'The end date must be after the start date.'});
+        if (['accounts', 'bills'].includes(resource) && action === 'transactions') return json(200, paged(state.transactions.filter(t => t.attributes.transactions.some(s => { const day=s.date.slice(0,10);const start=url.searchParams.get('start'),end=url.searchParams.get('end');return (resource === 'bills' ? s.bill_id === id : s.source_id === id || s.destination_id === id)&&(!start||day>=start)&&(!end||day<=end); })), url));
         if (Array.isArray(state[resource]) && !action) {
           const rows = state[resource];
           if (!id) return json(200, paged(rows, url));
           const item = rows.find(r => r.id === id || r.attributes.code === id);
+          if (item && resource === 'accounts' && url.searchParams.has('date')) {
+            const date = url.searchParams.get('date');
+            return json(200, { data: { ...item, attributes: { ...item.attributes, current_balance: dated[date]?.[item.id] ?? null, current_balance_date: date } } });
+          }
           return item ? json(200, { data: item }) : missing();
         }
         return missing();

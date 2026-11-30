@@ -6,7 +6,10 @@
   "scripts": {
     "test": "node run.mjs",
     "install:browser": "playwright install chromium",
-    "test:fixture": "node --test fixture.test.mjs"
+    "test:fixture": "node --test fixture.test.mjs",
+    "test:accounts": "node ../integration/harness.mjs browser-accounts"
   },
-  "devDependencies": { "@playwright/test": "1.60.0" }
+  "devDependencies": {
+    "@playwright/test": "1.60.0"
+  }
 }

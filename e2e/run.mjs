@@ -12,6 +12,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
 const npm = process.env.npm_execpath;
 if (!npm) throw Error('Use npm run --prefix e2e test.');
+if (process.env.LEDGERLY_BASELINE_AUDIT === '1' && (!process.stdin.isTTY || process.env.LEDGERLY_RELEASE_SCREENSHOTS === '1' || process.argv.length > 2)) {
+  throw Error('Baseline audit requires an interactive terminal and the unfiltered normal E2E run.');
+}
 const stage = await mkdtemp(join(tmpdir(), 'ledgerly-e2e-'));
 const children = new Set();
 let fixture;
@@ -100,7 +103,22 @@ try {
   await startApp(demoPort, demoEnv, 'demo');
   const testEnv = { ...env, E2E_LIVE: liveOrigin, E2E_DEMO: demoOrigin, E2E_FIXTURE: fixture.url, E2E_CONTROL: fixture.control, E2E_TOKEN: fixture.token };
   const code = await run([join(here, 'node_modules', '@playwright', 'test', 'cli.js'), 'test', ...process.argv.slice(2)], here, testEnv);
-  if (code || Object.values(results).some(x => x !== 0)) process.exitCode = 1;
+  if (code || Object.values(results).some(x => x !== 0)) {
+    process.exitCode = 1;
+  } else if (process.env.LEDGERLY_BASELINE_AUDIT === '1') {
+    // Opt-in only; preserve the default automated runner's non-interactive behavior.
+    const { createInterface } = await import('node:readline/promises');
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      console.log('\n=== M0.4 isolated production demo audit ===');
+      console.log(`Open in a separate Chrome Incognito window: ${demoOrigin}/dashboard`);
+      console.log('Use only this demo URL. No Firefly login or token is needed.');
+      console.log('Record desktop/mobile Lighthouse performance and accessibility, plus visual checks.');
+      await rl.question('Keep this terminal open; press Enter after saving your audit results. ');
+    } finally {
+      rl.close();
+    }
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'E2E harness failed.');
   process.exitCode = 1;
