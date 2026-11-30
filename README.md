@@ -29,7 +29,7 @@ All screenshots use fictional demo data.
 
 ## Quick start with Docker
 
-You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64; the versioned image below requires the v1.1.0 package to be published first. Until that image is available, use the previously published 1.0.1 tag.
+You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The Docker image is available through GitHub Container Registry (GHCR) for Linux AMD64 and ARM64.
 
 ### 1. Create `compose.yaml`
 
@@ -268,7 +268,7 @@ For live account regression, see [the disposable integration harness](integratio
 
 **v1.1.0 release-candidate verification:** maintainer-supplied output shows lint, TypeScript and production build exit 0; 309/309 Vitest tests in 36 files; and 18/18 fixture Chromium scenarios (including the HTTP proxy denial regression). The maintainer reported 7/7 real-backend account scenarios and clean completion of the independent API read-back against Firefly III 6.7.8. A separate read-only single-day Transactions probe passed. These checks are scoped to the tested synthetic cases, not a guarantee of all accounting behavior or cross-browser compatibility.
 
-The v1.0.1 hardened image checks were historical results, not a new v1.1.0 image scan. See [image preflight notes](docs/image-preflight.md) and [publishing notes](PUBLISHING.md). The v1.1.0 multi-architecture registry build and image-only installation have not yet been verified.
+The v1.0.1 hardened image checks were historical results, not a new v1.1.0 vulnerability scan. See [image preflight notes](docs/image-preflight.md) and [publishing notes](PUBLISHING.md). The v1.1.0 Docker image is available through GHCR under both the `1.1.0` and `latest` tags.
 
 </details>
 
