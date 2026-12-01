@@ -10,6 +10,16 @@ Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a c
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/VCodeRuss/ledgerly/releases) · [Docker package](https://github.com/VCodeRuss/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/VCodeRuss/ledgerly/issues)
 
+## Product Demo
+
+Explore Ledgerly v1.2.0 through an automated product walkthrough recorded with Playwright using synthetic financial data.
+
+[![Watch the Ledgerly product demo](https://img.youtube.com/vi/5M2FGNvLE44/maxresdefault.jpg)](https://youtu.be/5M2FGNvLE44)
+
+**[▶ Watch the full product demonstration](https://youtu.be/5M2FGNvLE44)**
+
+No installation required to view the demo.
+
 ## Screenshots
 
 | Light mode | Dark mode |
