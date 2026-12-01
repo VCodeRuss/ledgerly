@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import fixtures from "../mocks/fixtures.json";
+import { mapAccount, mapTransaction } from "../lib/firefly/mappers";
+import { blankSplit, createBody, formFromGroup, previewGroup, updateBody, type EditorForm } from "../lib/firefly/transaction-editor-model";
+import { referenceDateFields, referenceFields } from "../lib/firefly/transaction-references";
+const accounts=fixtures.accounts.map(mapAccount);
+const raw=fixtures.transactions[0];
+const rawSplit=raw.attributes.transactions[0];
+const references={internal_reference:"internal",external_id:"external",external_url:"https://example.invalid/receipt",...Object.fromEntries(referenceDateFields.map(k=>[k,"2025-02-03T23:59:59-05:00"]))};
+const group=mapTransaction({...raw,attributes:{group_title:"Receipt group",transactions:[{...rawSplit,...references,transaction_journal_id:"101"},{...rawSplit,...references,external_id:"sibling",transaction_journal_id:"102"}]}});
+const asset=accounts.find(a=>a.type==="asset")!;
+const editAccounts=accounts.some(a=>a.id===group.splits[0].source.id)?accounts:[...accounts,{...asset,id:group.splits[0].source.id!}];
+const draft:EditorForm={type:"withdrawal",title:"",splits:[{...blankSplit(asset.id,"2025-02-03"),amount:"12.34",description:"Receipt",counterparty:"Shop",internal_reference:"new",external_url:"https://example.invalid/new",invoice_date:"2025-02-04"}]};
+describe("M2.2 transaction references",()=>{
+ it("maps per-split references, retaining exact backend timestamps",()=>{expect(group.splits[0].references).toEqual(references);expect(group.splits[1].references.external_id).toBe("sibling");expect(formFromGroup(group).splits[0].invoice_date).toBe("2025-02-03");});
+ it("creates only populated metadata fields without changing amount",()=>{const split=createBody(draft,accounts).transactions[0];expect(split).toMatchObject({amount:"12.34",internal_reference:"new",external_url:"https://example.invalid/new"});expect(split.invoice_date?.slice(0,10)).toBe("2025-02-04");expect(split.external_id).toBeUndefined();});
+ it("keeps untouched metadata out of the update and in the preview",()=>{const form=formFromGroup(group);form.splits[0].description="Edited";expect(updateBody(form,editAccounts,group)).toMatchObject({group_title:"Receipt group",transactions:[{transaction_journal_id:"101",description:"Edited"},{transaction_journal_id:"102"}]});expect(updateBody(form,editAccounts,group).transactions).toEqual([{transaction_journal_id:"101",description:"Edited"},{transaction_journal_id:"102"}]);expect(previewGroup(form,editAccounts,[],group.id,group).splits[0].references).toEqual(references);});
+ it("clears only the selected split fields explicitly",()=>{const form=formFromGroup(group);for(const key of referenceFields)form.splits[1][key]="";expect(updateBody(form,editAccounts,group).transactions).toEqual([{transaction_journal_id:"101"},{transaction_journal_id:"102",...Object.fromEntries(referenceFields.map(k=>[k,null]))}]);});
+ it("rejects unsafe URLs and invalid new calendar dates",()=>{expect(()=>createBody({...draft,splits:[{...draft.splits[0],external_url:"javascript:alert(1)"}]},accounts)).toThrow(/HTTP or HTTPS/);expect(()=>createBody({...draft,splits:[{...draft.splits[0],due_date:"2025-02-30"}]},accounts)).toThrow(/valid date/);});
+});

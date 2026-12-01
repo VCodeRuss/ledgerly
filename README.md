@@ -29,7 +29,7 @@ All screenshots use fictional demo data.
 
 ## Quick start with Docker
 
-You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The Docker image is available through GitHub Container Registry (GHCR) for Linux AMD64 and ARM64.
+You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64.
 
 ### 1. Create `compose.yaml`
 
@@ -38,7 +38,7 @@ In a new, empty directory, save this file:
 ```yaml
 services:
   ledgerly:
-    image: ghcr.io/vcoderuss/ledgerly:1.1.0
+    image: ghcr.io/vcoderuss/ledgerly:1.2.0
     init: true
     restart: unless-stopped
     security_opt:
@@ -106,7 +106,10 @@ To stop Ledgerly, run `docker compose stop`. To start it again, run `docker comp
 - Liability accounts (loans, debts and mortgages), with guided borrowing, repayment, lending and receiving repayment in the same currency.
 - Expense and revenue accounts, account-name search, archiving/restoring and native ordering for active asset and liability accounts.
 - Account transaction period filters and native historical closing balances for assets and liabilities, with opening-balance explanations.
-- Income, expenses, split transactions and transfers.
+- Income, expenses, split transactions and transfers, with reference fields and additional accounting dates.
+- Foreign-currency income and expenses with separate original and account-currency amounts.
+- Transaction relationships, eligible same-currency goal-linked transfers, advanced filters, browser-local saved filters and review-before-save cloning.
+- Bulk category and tag changes, deletion and ordinary expense counterparty reassignment with full-group previews and per-group results.
 - Multi-currency transfers, custom currency management and per-currency net worth.
 - Categories, tags, budgets, subscriptions and savings goals.
 - Recurring transaction schedules, rules, reports and report CSV export.
@@ -188,7 +191,7 @@ After modifying `.env`, apply it with `docker compose up -d --force-recreate led
 <details>
 <summary><strong>Security, backups, recurring transactions and imports</strong></summary>
 
-Ledgerly handles the PAT on the server and stores it in an authenticated-encrypted, HttpOnly, SameSite=Strict session cookie (Secure on HTTPS). The session is browser-held, not a plaintext token accessible to JavaScript. Writes require the configured origin; API forwarding uses an explicit reviewed method/path allowlist and a single trusted upstream. Unsupported routes (including account deletion) are denied; resource identifiers are numeric, with narrowly validated currency-code routes and a literal conversion-preference read. Production pages use a nonce-based CSP. The image runs as a non-root user, excludes the Ledgerly seed script and does not include npm/Yarn tooling. Production Compose forces demo mode off and does not inject a managed PAT.
+Ledgerly handles the PAT on the server and stores it in an authenticated-encrypted, HttpOnly, SameSite=Strict session cookie (Secure on HTTPS). The session is browser-held, not a plaintext token accessible to JavaScript. Writes require the configured origin; API forwarding uses an explicit reviewed method/path allowlist, body and query validation, and a single trusted upstream. Unsupported routes (including account deletion) are denied; resource identifiers are numeric, with narrowly validated currency-code routes and a literal conversion-preference read. Production pages use a nonce-based CSP. The image runs as a non-root user, excludes the Ledgerly seed script and does not include npm/Yarn tooling. Production Compose forces demo mode off and does not inject a managed PAT.
 
 Keep `.env` private, owner-readable where possible, and do not share configuration dumps or screenshots containing credentials. Shell variables can override `.env` values in Compose. Keep one session secret per installation; rotating it invalidates sessions. Sessions last up to seven days. Revoke compromised tokens in Firefly III. See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
@@ -266,9 +269,7 @@ npm run --prefix e2e test
 
 For live account regression, see [the disposable integration harness](integration/README.md) and run `npm run --prefix e2e test:accounts` after setting up its isolated backend. Do not use a personal or development Firefly instance.
 
-**v1.1.0 release-candidate verification:** maintainer-supplied output shows lint, TypeScript and production build exit 0; 309/309 Vitest tests in 36 files; and 18/18 fixture Chromium scenarios (including the HTTP proxy denial regression). The maintainer reported 7/7 real-backend account scenarios and clean completion of the independent API read-back against Firefly III 6.7.8. A separate read-only single-day Transactions probe passed. These checks are scoped to the tested synthetic cases, not a guarantee of all accounting behavior or cross-browser compatibility.
-
-The v1.0.1 hardened image checks were historical results, not a new v1.1.0 vulnerability scan. See [image preflight notes](docs/image-preflight.md) and [publishing notes](PUBLISHING.md). The v1.1.0 Docker image is available through GHCR under both the `1.1.0` and `latest` tags.
+**v1.2.0 verification:** live disposable Firefly III 6.7.8 probes cover transaction metadata, foreign amounts, links, goal events, search and selected expense counterparty updates. See [release notes](RELEASE-NOTES.md), [release checklist](RELEASE-CHECKLIST.md) and [parity ledger](docs/PARITY-LEDGER.md) for the tested scope and outstanding checks. These checks do not establish full Firefly parity or cross-browser compatibility.
 
 </details>
 
@@ -279,11 +280,15 @@ The v1.0.1 hardened image checks were historical results, not a new v1.1.0 vulne
 - Net worth is displayed separately for each native currency. The account-balance fallback includes applicable virtual balance adjustments and may differ from Firefly III's own net worth. Combined converted net worth and converted-mode balance semantics are not yet supported/verified.
 - Liability opening balances and directions are read-only after creation; the tested opening-balance PUT returned HTTP 500. Guided liability movements support same-currency accounts only. Existing liability movements cannot be edited through the generic transaction editor; use the native Firefly III interface where appropriate.
 - Firefly III may renumber accounts when positions or active status change; expense and revenue accounts do not expose native positions. Changing away from a credit-card account role can clear its payment metadata in Firefly III.
-- Single-day filtering on the Transactions page passed in the tested +08:00 timezone. Account-specific transaction reads require a widened request and local filtering; the bills endpoint also rejects equal start/end dates. Broader date-range standardization and additional timezone configurations are not verified.
+- Date handling is standardized across the reviewed frontend paths, with compatibility workarounds for endpoint-specific date ranges. Live coverage remains limited to tested timezone and date configurations.
 - The mobile budget-month layout fix passed fixture Chromium tests at 320, 375, 390, 768 and 1440 pixels in both themes. No new Lighthouse measurement was made for the final v1.1.0 release candidate; prior mobile performance was below target.
 - Firefly III handles accounting, exchange-rate administration, recurrence execution, backups and restore. Imports use the separately installed Data Importer.
 - Automated budget setup/rollover, reconciliation, receipt attachments and full transaction export remain outside the current scope. Report CSV export is supported.
-- Native-UI comparison of liability movements, Revision 2.2 spec amendments, the converted-mode contract probe and the M2 foreign-amount contract probe are deferred until after release.
+- Foreign amounts on ordinary income/expenses can be added and edited for supported two-decimal currencies; saved foreign pairs cannot be removed or switched to a different currency.
+- Goal linking is limited to eligible single same-currency transfers. Goal-linked transfers are read-only in Ledgerly; link notes can be set on creation but not edited.
+- Advanced search uses reviewed operators and local filtering of returned journals; it cannot recover records omitted by Firefly. Saved filters are browser-local, unencrypted and connection-specific. Cloning excludes existing identifiers and allocations.
+- Bulk operations are bounded, confirmed and non-atomic; the unrestricted native account-wide move endpoint is not exposed.
+- Native-UI parity comparison, reconciliation, converted-mode contract verification and new Lighthouse measurements remain future work.
 - Chromium E2E results do not establish full cross-browser compatibility or backend accounting correctness.
 
 ## About, license and contributions

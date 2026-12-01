@@ -318,7 +318,7 @@ node_modules/conf/node_modules/json-schema-typed,7.0.3,BSD-2-Clause,true,false
 node_modules/conf/node_modules/semver,7.8.6,ISC,true,false
 node_modules/convert-source-map,2.0.0,MIT,true,false
 node_modules/cookie,1.1.1,MIT,true,false
-node_modules/cross-spawn,7.0.6,MIT,true,false
+node_modules/cross-spawn,7.1.2,MIT,true,false
 node_modules/csstype,3.2.4,MIT,false,false
 node_modules/d3-array,3.2.5,ISC,false,false
 node_modules/d3-color,3.1.1,ISC,false,false

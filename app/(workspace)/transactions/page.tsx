@@ -1,3 +1,4 @@
+import { transactionFilterScope } from "@/lib/firefly/session";
 import { cookies } from "next/headers";
 import { displayCookie, readDisplayPreferences } from "@/lib/shell/display-preferences";
 import { TransactionsView } from "@/components/features/transactions/transactions-view";
@@ -8,7 +9,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const q = typeof params.q === "string" ? params.q : "";
   const period = typeof params.period === "string" ? params.period : readDisplayPreferences((await cookies()).get(displayCookie)?.value).dashboardRange;
   const initial = { ...emptyFilters, ...rangeForPeriod(period), search: q };
-  return <TransactionsView key={JSON.stringify(initial)} initial={initial} demo={process.env.DEMO === "1"} />;
+  const demo=process.env.DEMO === "1";
+  const scope=demo ? null : await transactionFilterScope();
+  return <TransactionsView key={JSON.stringify([initial,scope])} initial={initial} demo={demo} filterScope={scope} />;
 }
 
 export const metadata = { title: 'Transactions', description: 'Browse and manage your transactions.' };

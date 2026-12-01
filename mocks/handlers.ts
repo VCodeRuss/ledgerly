@@ -55,15 +55,19 @@ function matchingTransactions(request: Request, search: boolean) {
     return terms.every(([key, value]) => {
       switch (key) {
         case "description_contains": return s.description.toLowerCase().includes(value.toLowerCase());
+        case "description_is": return s.description.toLowerCase()===value.toLowerCase();
+        case "notes_contains": return String((s as {notes?:string|null}).notes??"").toLowerCase().includes(value.toLowerCase());
+        case "internal_reference_is": return String((s as {internal_reference?:string|null}).internal_reference??"").toLowerCase()===value.toLowerCase();
+        case "external_id_is": return String((s as {external_id?:string|null}).external_id??"").toLowerCase()===value.toLowerCase();
         case "account_id": return s.source_id === value || s.destination_id === value;
         case "category_is": return s.category_name === value;
         case "tag_is": return (s.tags as string[]).includes(value);
         case "type": return s.type === value;
         case "currency_is": return s.currency_code === value;
-        case "amount_more": return compareDecimal(absoluteDecimal(s.amount), value) > 0;
-        case "amount_less": return compareDecimal(absoluteDecimal(s.amount), value) < 0;
-        case "date_after": return day > value;
-        case "date_before": return day < value;
+        case "amount_more": return compareDecimal(absoluteDecimal(s.amount), value) >= 0;
+        case "amount_less": return compareDecimal(absoluteDecimal(s.amount), value) <= 0;
+        case "date_after": return day >= value;
+        case "date_before": return day <= value;
         default: return false;
       }
     });

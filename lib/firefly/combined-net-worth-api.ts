@@ -1,9 +1,11 @@
+import { requireCompletePages } from "./pagination";
 // Legacy filename retained for incremental updates. Native currency reporting only.
 import { createFireflyClient } from "./client";
 import { loadSummary } from "./dashboard-api";
 import { mapPage, record } from "./mappers/read";
 import type { DateRange } from "./budgets-model";
-import { shiftDay, snapshotDays, summaryEntry } from "./dashboard-model";
+import { snapshotDays, summaryEntry } from "./dashboard-model";
+import { closingBalanceRange } from "./calendar-date";
 import { evaluateWorth, mapDatedBalance, nativeSummaryRows, type DatedBalance, type WorthSnapshot } from "./combined-net-worth-model";
 
 async function conversionPreference(signal?:AbortSignal):Promise<boolean|null> {
@@ -15,16 +17,12 @@ async function conversionPreference(signal?:AbortSignal):Promise<boolean|null> {
   return a.name==="convert_to_primary"&&typeof a.data==="boolean"?a.data:null;
 }
 async function datedAccounts(date:string,signal?:AbortSignal):Promise<DatedBalance[]> {
-  const client=createFireflyClient(), all:DatedBalance[]=[];
-  for(let page=1;page<=100;page++){
+  const client=createFireflyClient();
+  return requireCompletePages(async (page, signal) => {
     const r=await client.GET("/v1/accounts",{params:{query:{page,limit:50,type:"all",date}},signal});
     if(!r.response.ok)throw new Error("Dated accounts unavailable");
-    const p=mapPage(r.data,mapDatedBalance);
-    if(p.pagination.currentPage!==page||p.items.length!==p.pagination.count)throw new Error("Inconsistent account pagination");
-    all.push(...p.items);
-    if(page>=p.pagination.totalPages){if(all.length!==p.pagination.total)throw new Error("Incomplete account list");return all;}
-  }
-  throw new Error("Account pagination limit exceeded");
+    return mapPage(r.data,mapDatedBalance);
+  }, { signal, maxPages:100, maxItems:5000 });
 }
 export async function loadWorthSnapshot(range:DateRange,signal?:AbortSignal):Promise<WorthSnapshot> {
   const preference=await conversionPreference(signal).catch(()=>null);
@@ -46,7 +44,7 @@ export async function loadWorthHistory(range:DateRange,code:string,last:string|n
   const results:{date:string;value:string|null}[]=[];
   for(const date of snapshotDays(range)){
     if(date===range.end){results.push({date,value:last});continue;}
-    try{results.push({date,value:await loadNativeWorthAt({start:shiftDay(date,-1),end:date},code,signal)});}catch{if(signal?.aborted)throw new Error("Snapshot request cancelled");results.push({date,value:null});}
+    try{results.push({date,value:await loadNativeWorthAt(closingBalanceRange(date),code,signal)});}catch{if(signal?.aborted)throw new Error("Snapshot request cancelled");results.push({date,value:null});}
   }
   return results;
 }

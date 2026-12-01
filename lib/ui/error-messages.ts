@@ -49,8 +49,12 @@ export function userErrorMessage(error: unknown, operation: "read" | "write" = "
   return errorCopy.unknown;
 }
 const conflictMessages = new Set([
+  "A selected account changed. Reopen the clone before saving.",
+  "A selected counterparty changed. Reopen the clone before saving.",
   "This transaction changed since you opened it. Close and reopen it before saving.",
   "This schedule changed while editing. Close and reopen the editor before saving.",
+  "This subscription changed while editing. Close and reopen the editor before saving.",
+  "The subscription status is unavailable. Refresh it before saving.",
   "This rule changed since you opened it. Close, refresh and try again.",
   "Matching transactions changed. Test again before running.",
   "This group changed since you opened it. Close and refresh.",
@@ -62,6 +66,19 @@ const conflictMessages = new Set([
 
 // Fixed, locally authored validation and safety messages. No server text is echoed.
 const safeLocalCopy: Record<string, string> = {
+  "Transaction split identities are missing or ambiguous. No changes were submitted.": "Transaction split identities are missing or ambiguous. No changes were submitted.",
+  "The split group is missing its required title. No changes were submitted.": "The split group is missing its required title. No changes were submitted.",
+  "The requested bulk change could not be confirmed. Inspect the transaction before retrying.": "The requested bulk change could not be confirmed. Inspect the transaction before retrying.",
+  "Choose active expense counterparties and ordinary, unreconciled, same-currency expenses without foreign amounts.": "Choose active expense counterparties and ordinary, unreconciled, same-currency expenses without foreign amounts.",
+  "Select at most 50 transaction groups and 250 entries for one bulk operation.": "Select at most 50 transaction groups and 250 entries for one bulk operation.",
+  "Goal-linked transfers are read-only here. Review the allocation in Firefly III.": "Goal-linked transfers are read-only here. Review the allocation in Firefly III.",
+  "Goal association could not be verified. Refresh before editing or deleting this transfer.": "Goal association could not be verified. Refresh before editing or deleting this transfer.",
+  "Goal linking requires a single same-currency transfer between two-decimal asset accounts.": "Goal linking requires a single same-currency transfer between two-decimal asset accounts.",
+  "Choose a valid savings goal.": "Choose a valid savings goal.",
+  "Existing goal associations cannot be changed here.": "Existing goal associations cannot be changed here.",
+  "Reconciled transaction groups are read-only here.": "Reconciled transaction groups are read-only here.",
+  "Special accounting transactions are read-only here.": "Special accounting transactions are read-only here.",
+  "Could not load the complete list. Refresh or narrow the selection before continuing.": "Could not load the complete list. Refresh or narrow the selection before continuing.",
   "The primary or last enabled currency cannot be disabled.": "The primary or last enabled currency cannot be disabled.",
   "Enable the currency first.": "Enable the currency first.",
   "Use a three-letter currency code (A–Z).": "Use a three-letter currency code (A–Z).",

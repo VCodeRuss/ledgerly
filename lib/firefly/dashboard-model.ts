@@ -5,16 +5,15 @@ import type { Subscription } from "./mappers";
 import type { DateRange } from "./budgets-model";
 import { rangeForPeriod } from "./transactions-model";
 
-export function shiftDay(day: string, offset: number) {
-  const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0,10);
-}
+import { dayIndex, shiftDay } from "./calendar-date";
+export { shiftDay } from "./calendar-date";
 export function dashboardRange(period: string, now: Date): DateRange {
   const range = rangeForPeriod(period, now);
   const today = rangeForPeriod("Last 30 days", now).end;
   return { start: range.start, end: today < range.end ? today : range.end };
 }
 export function snapshotDays(range: DateRange): string[] {
-  const span = Math.round((Date.parse(range.end) - Date.parse(range.start)) / 86400000);
+  const span = dayIndex(range.end) - dayIndex(range.start);
   return [...new Set(Array.from({ length: 5 }, (_, i) => shiftDay(range.start, Math.round(span * i / 4))))];
 }
 export function summaryEntry(rows: SummaryEntry[], code: string, metric: SummaryMetric) {

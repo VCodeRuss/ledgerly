@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+function load(name,replace=x=>x){const source=replace(readFileSync(new URL(`../lib/firefly/${name}.ts`,import.meta.url),'utf8'));const r=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});assert.equal(r.diagnostics.length,0);return `data:text/javascript;base64,${Buffer.from(r.outputText).toString('base64')}`;}
+const transfer=load('transfer-model');
+const {sameAmount,foreignPairError,foreignPairChanged,confirmedForeignPairs}=await import(load('foreign-amount-model',s=>s.replace('"./transfer-model"',JSON.stringify(transfer))));
+const currencies=[{code:'USD',enabled:true,decimalPlaces:2},{code:'PHP',enabled:true,decimalPlaces:2},{code:'JPY',enabled:true,decimalPlaces:0},{code:'EUR',enabled:false,decimalPlaces:2}];
+const draft={foreignCode:'USD',foreignAmount:'2.00'};
+const prior={foreignCurrency:{code:'USD',decimalPlaces:2},foreignAmount:'2.000000000000'};
+const check=(d=draft,old,places=2)=>foreignPairError(d,'PHP',places,currencies,old);
+test('ordinary transaction with no pair and valid new pair',()=>{assert.equal(check({foreignCode:'',foreignAmount:''}),null);assert.equal(check(),null);assert.equal(foreignPairError({foreignCode:'PHP',foreignAmount:'112.00'},'USD',2,currencies),null);});
+test('pair must be complete and different from native currency',()=>{for(const d of [{foreignCode:'',foreignAmount:'2'},{foreignCode:'PHP',foreignAmount:'2'},{foreignCode:'EUR',foreignAmount:'2'}])assert.equal(check(d).field,'foreignCode');for(const amount of ['','0','-1','1e3','1,000','1.001'])assert.equal(check({...draft,foreignAmount:amount}).field,'foreignAmount');});
+test('new writes respect two-decimal verified precision; trailing zeros are accepted',()=>{assert.equal(check({...draft,foreignAmount:'2.010000000000'}),null);assert.equal(check({...draft,foreignCode:'JPY'}).field,'foreignCode');assert.equal(check(draft,undefined,3).field,'foreignCode');});
+test('saved pair cannot be removed or switched and incomplete saved pair is rejected',()=>{assert.equal(check({foreignCode:'',foreignAmount:''},prior).field,'foreignCode');assert.equal(check({foreignCode:'EUR',foreignAmount:'2'},prior).field,'foreignCode');assert.equal(check(draft,{...prior,foreignAmount:null}).field,'foreignCode');assert.equal(check({...draft,foreignAmount:'3.00'},prior),null);});
+test('unchanged legacy pair need not be revalidated against current enabled currencies',()=>{const old={foreignCurrency:{code:'EUR'},foreignAmount:'2.000'};assert.equal(check({foreignCode:'EUR',foreignAmount:'2.00'},old),null);assert.equal(check({foreignCode:'EUR',foreignAmount:'3.00'},old).field,'foreignCode');});
+test('exact amount equivalence never uses floating point',()=>{assert.equal(sameAmount('0002.000','2'),true);assert.equal(sameAmount('9007199254740993.01','9007199254740993.02'),false);assert.equal(sameAmount('2e0','2'),false);assert.equal(sameAmount(null,null),true);assert.equal(sameAmount(null,'0'),false);});
+test('detects additions and amount changes but not formatting-only changes',()=>{assert.equal(foreignPairChanged({foreign_currency_code:'USD',foreign_amount:'2.00'},prior),false);assert.equal(foreignPairChanged({foreign_currency_code:'USD',foreign_amount:'3.00'},prior),true);assert.equal(foreignPairChanged({foreign_currency_code:'USD',foreign_amount:'2.00'},{foreignCurrency:{code:null},foreignAmount:null}),true);assert.equal(foreignPairChanged({},{foreignCurrency:{code:null},foreignAmount:null}),false);});
+
+const expected=[{...draft,amount:'112.00',assetId:'1',nativeCode:'PHP'},{foreignCode:'',foreignAmount:'',amount:'3.00',assetId:'1',nativeCode:'PHP'}];
+const stored=(s,i)=>({journalId:String(i+1),type:'withdrawal',currency:{code:s.nativeCode},amount:s.amount,foreignCurrency:{code:s.foreignCode||null},foreignAmount:s.foreignAmount||null,source:{id:s.assetId},destination:{id:'9'}});
+const saved={id:'9',splits:expected.map(stored)};
+test('read-back confirms both amounts and untouched sibling pairs by journal ID on edits',()=>{assert.equal(confirmedForeignPairs('withdrawal',expected,saved),true);assert.equal(confirmedForeignPairs('withdrawal',expected,{...saved,splits:[...saved.splits].reverse()},saved),true);assert.equal(confirmedForeignPairs('withdrawal',expected,{...saved,splits:[...saved.splits].reverse()}),false);});
+test('read-back detects ignored updates, currency changes, wrong endpoints and duplicate journal IDs',()=>{for(const change of [{foreignAmount:'1.00'},{foreignCurrency:{code:'EUR'}},{amount:'120.00'},{source:{id:'7'}},{journalId:'2'}])assert.equal(confirmedForeignPairs('withdrawal',expected,{...saved,splits:[{...saved.splits[0],...change},saved.splits[1]]},saved),false);assert.equal(confirmedForeignPairs('withdrawal',expected,{...saved,id:'10'},saved),false);});

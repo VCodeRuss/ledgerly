@@ -5,11 +5,11 @@ import { randomBytes } from 'node:crypto';
 import { all, PORT } from './seed.mjs';
 
 // Raw direct API responses; no redirects, headers, tokens, traces or arbitrary URLs in output.
-export function rawAuditClient(token) {
+export function rawAuditClient(token,{allowLinkDeletion=false}={}) {
   return async (path,method='GET',body)=>{
     assert.match(path,/^[a-z][a-z0-9/?=&_%+.-]*$/i);
     assert.ok(!path.includes('..'));
-    assert.ok(['GET','POST','PUT'].includes(method));
+    assert.ok(['GET','POST','PUT'].includes(method)||(allowLinkDeletion&&method==='DELETE'&&/^transaction-links\/[1-9]\d*$/.test(path)&&body===undefined));
     const payload=body===undefined?undefined:JSON.stringify(body);
     return new Promise((resolve,reject)=>{
       const req=http.request({hostname:'127.0.0.1',port:PORT,path:'/api/v1/'+path,method,agent:false,headers:{Accept:'application/json',Authorization:`Bearer ${token}`,...(payload?{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload)}:{})}},res=>{
@@ -34,7 +34,7 @@ export async function collectFiltered(fetchPage,start,end,timeZone){
   }throw new Error('Pagination limit reached');
 }
 const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o??{},k)).map(k=>[k,o[k]]));
-const accountFields=['name','type','active','order','currency_code','opening_balance','opening_balance_date','virtual_balance','current_balance','current_balance_date','pc_current_balance','primary_currency_code','debt_amount','include_net_worth','liability_type','liability_direction','interest','interest_period','notes'];
+const accountFields=['name','type','active','order','account_role','credit_card_type','currency_code','opening_balance','opening_balance_date','virtual_balance','current_balance','current_balance_date','pc_current_balance','primary_currency_code','debt_amount','include_net_worth','liability_type','liability_direction','interest','interest_period','notes'];
 const txFields=['transaction_journal_id','type','date','amount','currency_code','foreign_amount','foreign_currency_code','source_id','destination_id','description','notes'];
 const groups=x=>(x??[]).map(g=>({id:g.id,transactions:(g.attributes?.transactions??[]).map(t=>pick(t,txFields))}));
 const summary=x=>Object.fromEntries(Object.entries(x??{}).filter(([k])=>/^(net-worth|earned|spent|balance)-in-/.test(k)).map(([k,v])=>[k,pick(v,['monetary_value','currency_code','value_parsed'])]));
@@ -47,14 +47,14 @@ export function relativeOrder(before,after,excluded){
     return {kind,before:a.map(x=>[x.id,x.attributes.order]),after:b.map(x=>[x.id,x.attributes.order]),ties:ties(a)||ties(b),sameSequence:JSON.stringify(ids(a))===JSON.stringify(ids(b))};
   });
 }
-export async function probeAudit(api,raw,{nonce=randomBytes(5).toString('hex'),log=console.log,redact=s=>s}={}){
-  assert.match(nonce,/^[a-f0-9]{10}$/);const prefix=`Parity audit ${nonce} `;
+export async function probeAudit(api,raw,{nonce=randomBytes(5).toString('hex'),log=console.log,redact=s=>s,sections=null}={}){
+  assert.match(nonce,/^[a-f0-9]{10}$/);assert.ok(sections===null||(Array.isArray(sections)&&sections.length>0&&sections.every(x=>['I3','I4','I7'].includes(x))),'Unsupported targeted audit sections');const prefix=`Parity audit ${nonce} `;
   const initial=await all(api,'accounts');const existing=new Set(initial.map(a=>a.id));const created=new Set();let incomplete=0;
   const safe=(x)=>redact(JSON.stringify(x)).replace(/Bearer\s+[^\s"\\]+/gi,'[redacted]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[email redacted]');
   const emit=(label,value)=>log(`${label} ${safe(value)}`);
   // Preserve upstream message/errors exactly except secret redaction; never print exception traces/headers.
   const excerpt=r=>({status:r.status,...(!ok(r)?{error:pick(r.data,['message','errors','exception']),nonJson:r.data===null}: {})});
-  async function step(label,fn){try{await fn();log(`DONE ${label} (observations, not an acceptance pass)`);}catch(e){incomplete++;log(`INCOMPLETE ${label}: ${redact(String(e?.message??'failed')).slice(0,300)}`);}}
+  async function step(label,fn){if(sections&&!sections.includes(label.split(' ')[0]))return;try{await fn();log(`DONE ${label} (observations, not an acceptance pass)`);}catch(e){incomplete++;log(`INCOMPLETE ${label}: ${redact(String(e?.message??'failed')).slice(0,300)}`);}}
   async function resource(path,body){const r=await raw(path,'POST',body);if(!ok(r)){emit(`SETUP ${path}`,excerpt(r));throw Error(`Setup ${path} HTTP ${r.status}`);}const id=r.data?.data?.id;assert.match(id,/^\d+$/);return id;}
   async function account(label,body){const id=await resource('accounts',{name:prefix+label,currency_code:'PHP',active:true,include_net_worth:false,...body});assert.ok(!existing.has(id)&&!created.has(id));created.add(id);return id;}
   async function read(id,date){assert.ok(created.has(id));const d=(await api(`accounts/${id}${date?'?date='+date:''}`)).data;assert.equal(d.id,id);assert.ok(d.attributes.name.startsWith(prefix));return d.attributes;}
@@ -63,9 +63,9 @@ export async function probeAudit(api,raw,{nonce=randomBytes(5).toString('hex'),l
   const liability=(direction,extra={})=>({type:'liability',liability_type:'loan',liability_direction:direction,interest:'2.50',interest_period:'yearly',...extra});
   const opening='2025-02-01T12:00:00+08:00';
   async function move(label,type,source,destination,amount,date){assert.ok(created.has(source)&&created.has(destination)&&source!==destination);const id=await resource('transactions',{transactions:[{type,amount,date,description:prefix+label,source_id:source,destination_id:destination,currency_code:'PHP'}],apply_rules:false,fire_webhooks:false,error_if_duplicate_hash:true});const g=(await api(`transactions/${id}`)).data;emit('TRANSACTION',groups([g]));return id;}
-  let cash,expense,revenue;
+  let cash,revenue;
   await step('I1 date endpoint matrix and paginated calendar evidence',async()=>{
-    cash=await account('dates cash',asset({opening_balance:'1000.00',opening_balance_date:opening}));expense=await account('dates expense',{type:'expense'});revenue=await account('dates revenue',{type:'revenue'});
+    cash=await account('dates cash',asset({opening_balance:'1000.00',opening_balance_date:opening}));await account('dates expense',{type:'expense'});revenue=await account('dates revenue',{type:'revenue'});
     // Controlled dates include month/year rollover and a non-Manila offset crossing the reporting-day boundary.
     for(const [label,stamp,amount] of [['prev','2025-02-27T23:59:00+08:00','1'],['month late','2025-02-28T23:50:00+08:00','2'],['offset crosses','2025-02-28T23:50:00-05:00','4'],['next','2025-03-01T23:50:00+08:00','8'],['year late','2025-12-31T23:50:00+08:00','16'],['new year','2026-01-01T00:10:00+08:00','32']])await move(label,'deposit',revenue,cash,amount,stamp);
     let budget,rule;
@@ -125,6 +125,35 @@ export async function probeAudit(api,raw,{nonce=randomBytes(5).toString('hex'),l
     const id=await account('order asset',asset());const liabilityId=await account('order liability',liability('debit'));
     for(const [target,changes] of [[id,{order:0}],[id,{active:false}],[id,{active:true}],[liabilityId,{order:0}],[liabilityId,{active:false}],[liabilityId,{active:true}]]){
       const before=await all(api,'accounts?type=all');const r=await update(target,changes);const after=await all(api,'accounts?type=all');emit('I6',{target,changes,...excerpt(r),targetAfter:pick(await read(target),accountFields),relative:relativeOrder(before,after,new Set([target]))});
+    }
+  });
+  if(sections?.includes('I7'))await step('I7 native summary and dated account scope',async()=>{
+    // Each mutation targets a newly created synthetic account only. Capture
+    // observations instead of assuming Firefly's inclusion/sign semantics.
+    const date='2025-02-28',prior='2025-01-31';
+    const pref=await raw('preferences/convert_to_primary');
+    emit('I7 PREFERENCE',{status:pref.status,value:pref.data?.data?.attributes?.data});
+    const summaryAt=async()=>{const r=await raw(`summary/basic?start=2025-02-27&end=${date}`);return ok(r)?summary(r.data):excerpt(r);};
+    const snapshot=async(id)=>{
+      const detail=await read(id,date), earlier=await read(id,prior);
+      const list=await all(api,`accounts?date=${date}&type=all`);
+      const matches=list.filter(x=>x.id===id);assert.ok(matches.length<=1,'Duplicate account in dated list');
+      return {detail:pick(detail,accountFields),prior:pick(earlier,accountFields),listed:matches.length===1?pick(matches[0].attributes,accountFields):null,summary:await summaryAt()};
+    };
+    for(const [label,body] of [
+      ['asset PHP',asset({opening_balance:'100',opening_balance_date:opening,include_net_worth:true})],
+      ['credit card USD',asset({currency_code:'USD',account_role:'ccAsset',credit_card_type:'monthlyFull',monthly_payment_date:opening,opening_balance:'-20',opening_balance_date:opening,include_net_worth:true})],
+      ['liability debit',liability('debit',{opening_balance:'100',opening_balance_date:opening,include_net_worth:true})],
+      ['liability credit',liability('credit',{opening_balance:'100',opening_balance_date:opening,include_net_worth:true})],
+    ]){
+      const before=await summaryAt();const id=await account('scope '+label,body);
+      const included=await snapshot(id);emit('I7 CREATE',{label,before,included});
+      for(const [action,changes] of [['exclude',{include_net_worth:false}],['include',{include_net_worth:true}],['archive',{active:false}],['restore',{active:true}]]){
+        const before=await snapshot(id);const r=await update(id,changes);const after=await snapshot(id);
+        emit('I7 UPDATE',{label,action,...excerpt(r),before,after});
+        if(!ok(r))throw Error(`Scope update ${action} HTTP ${r.status}`);
+        for(const [key,value] of Object.entries(changes))assert.equal(after.detail[key],value,`Scope field not preserved: ${key}`);
+      }
     }
   });
   log(`Audit probes finished: ${incomplete} incomplete setup/probe operations. DONE means observations recorded, not that the hypothesis passed.`);

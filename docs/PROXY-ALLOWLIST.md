@@ -82,6 +82,17 @@ Reviewed against reconstructed M1.5 source and vendored Firefly III 6.7.8 schema
 | PUT | `/v1/rules/{id}` | `rules-api.ts` | Edit selected rule. |
 | PUT | `/v1/tags/{id}` | `classification-api.ts` | Edit selected numeric tag ID. |
 | PUT | `/v1/transactions/{id}` | `transaction-editor-api.ts`, `transactions-api.ts` | Edit selected transaction group or metadata. |
+| DELETE | `/v1/transaction-links/{id}` | `transaction-links-api.ts` | Explicit journal link workflow; no link note updates or link-type administration. |
+| GET | `/v1/link-types` | `transaction-links-api.ts` | Explicit journal link workflow; no link note updates or link-type administration. |
+| GET | `/v1/transaction-journals/{id}/links` | `transaction-links-api.ts` | Explicit journal link workflow; no link note updates or link-type administration. |
+| GET | `/v1/transaction-links/{id}` | `transaction-links-api.ts` | Explicit journal link workflow; no link note updates or link-type administration. |
+| POST | `/v1/transaction-links` | `transaction-links-api.ts` | Explicit journal link workflow; no link note updates or link-type administration. |
+| GET | `/v1/piggy-banks/{id}/events` | `goal-transfer-api.ts` | Verify selected goal allocation event. |
+| GET | `/v1/transactions/{id}/piggy-bank-events` | `goal-transfer-api.ts` | Verify transfer association and protect linked groups before mutations. |
+
+## P6 input validation
+
+P6 retained the existing route policy; M2.3 stage A adds the five explicitly listed transaction-link operations; stage B adds two read-only event operations. `lib/firefly/proxy-input.ts` now checks current client JSON shapes and query parameters before forwarding, including the bounded rule-trigger date range. See [PROXY-INPUT-VALIDATION.md](PROXY-INPUT-VALIDATION.md) for the current wire contract, limitations and test commands. This is input validation, not record-level authorization. Review both the input policy and method/path policy for future capabilities.
 
 ## Regression coverage
 

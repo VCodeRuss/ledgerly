@@ -94,3 +94,89 @@ test('dated account fixture never substitutes the current balance for an unknown
   assert.equal((await call('?date=2000-01-01')).current_balance,null);
   assert.equal((await call('')).current_balance,'8652.78');
 });
+
+ test('concurrent bill note control is authorized and isolated', async t=>{
+  const fixture=await startFixture();t.after(()=>fixture.close());
+  const controlHeaders={'x-fixture-control':fixture.control,'Content-Type':'application/json'};
+  const state=async()=> (await (await fetch(`${fixture.url}/__test/state`,{headers:controlHeaders})).json());
+  const before=await state(); const original=before.bills[0];
+  const call=headers=>fetch(`${fixture.url}/__test/bill-note`,{method:'POST',headers,body:JSON.stringify({id:original.id,notes:'Newer synthetic note'})});
+  assert.equal((await call({'Content-Type':'application/json'})).status,403);
+  assert.equal((await call(controlHeaders)).status,204);
+  const after=await state(); assert.deepEqual(after.bills,[{...original,attributes:{...original.attributes,notes:'Newer synthetic note'}},...before.bills.slice(1)]);
+});
+
+
+test('optional-field rejection names the requested note field without storing a transaction',async t=>{
+  const fixture=await startFixture();t.after(()=>fixture.close());
+  const json={'Content-Type':'application/json'};
+  const control=await fetch(`${fixture.url}/__test/fail`,{method:'POST',headers:{...json,'x-fixture-control':fixture.control},body:JSON.stringify({method:'POST',path:'transactions',field:'transactions.0.notes'})});
+  assert.equal(control.status,204);
+  const result=await fetch(`${fixture.url}/api/v1/transactions`,{method:'POST',headers:{...json,Authorization:`Bearer ${fixture.token}`},body:JSON.stringify({transactions:[]})});
+  assert.equal(result.status,422);
+  assert.deepEqual(Object.keys((await result.json()).errors),['transactions.0.notes']);
+  const state=await (await fetch(`${fixture.url}/__test/state`,{headers:{'x-fixture-control':fixture.control}})).json();
+  assert.equal(state.transactions.length,0);
+});
+
+test('transaction status controls seed protected entries and change a marker independently of writes',async t=>{
+  const fixture=await startFixture();t.after(()=>fixture.close());
+  const headers={'x-fixture-control':fixture.control,'Content-Type':'application/json'};
+  const control=(data)=>fetch(`${fixture.url}/__test/transaction-status`,{method:'POST',headers,body:JSON.stringify(data)});
+  const state=async()=>(await fetch(`${fixture.url}/__test/state`,{headers})).json();
+  assert.equal((await control({})).status,204);
+  const before=await state();assert.equal(before.transactions.length,6);assert.equal(before.transactions[0].attributes.transactions[1].reconciled,true);
+  assert.equal(before.transactions.find(g=>g.id==='9006').attributes.transactions[0].reconciled,false);
+  assert.equal((await control({reconcileId:'9006'})).status,204);
+  const after=await state();assert.equal(after.transactions.find(g=>g.id==='9006').attributes.transactions[0].reconciled,true);assert.deepEqual(after.writes,before.writes);
+});
+
+test('journal link fixture preserves group/split identity and deletes only the link',async t=>{
+  const fixture=await startFixture();t.after(()=>fixture.close());
+  const headers={Authorization:`Bearer ${fixture.token}`,'Content-Type':'application/json'};
+  const call=(path,method='GET',body)=>fetch(`${fixture.url}/api/v1/${path}`,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const tx=(description)=>({type:'withdrawal',description,date:'2025-06-15',amount:'1.00',currency_code:'USD',source_id:'1',destination_id:'4'});
+  const first=(await (await call('transactions','POST',{group_title:'Two splits',transactions:[tx('First'),tx('Sibling')]})).json()).data;
+  const second=(await (await call('transactions','POST',{transactions:[tx('Second')]})).json()).data;
+  const [inward,sibling]=first.attributes.transactions.map(s=>s.transaction_journal_id),outward=second.attributes.transactions[0].transaction_journal_id;
+  const before=await (await call('transactions?limit=50&page=1')).json();assert.equal(before.data.length,2);assert.equal(before.meta.pagination.total,3);
+  assert.equal((await call('transaction-links','POST',{link_type_id:'3',inward_id:first.id,outward_id:second.id})).status,422);
+  const link=(await (await call('transaction-links','POST',{link_type_id:'3',inward_id:inward,outward_id:outward,notes:'Link note'})).json()).data;
+  for(const id of [inward,outward])assert.deepEqual((await (await call(`transaction-journals/${id}/links`)).json()).data,[link]);
+  assert.equal((await (await call(`transaction-journals/${sibling}/links`)).json()).data.length,0);
+  assert.equal((await call(`transaction-links/${link.id}`,'DELETE')).status,204);
+  assert.equal((await call(`transaction-links/${link.id}`)).status,404);
+  assert.deepEqual(await (await call('transactions?limit=50&page=1')).json(),before);
+});
+
+test('goal-linked fixture transfer produces one matching event and preserves allocation on amount edit',async t=>{
+ const f=await startFixture();t.after(()=>f.close());
+ const call=(path,method='GET',data)=>fetch(`${f.url}/api/v1/${path}`,{method,headers:{Authorization:`Bearer ${f.token}`,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});
+ const r=await call('transactions','POST',{transactions:[{type:'transfer',description:'Synthetic goal transfer',date:'2026-11-20',amount:'12.34',currency_code:'USD',source_id:'1',destination_id:'2',piggy_bank_id:1}]});assert.equal(r.status,200);
+ const group=(await r.json()).data;const journal=group.attributes.transactions[0].transaction_journal_id;
+ const events=(await (await call(`transactions/${group.id}/piggy-bank-events`)).json()).data;
+ assert.equal(events.length,1);assert.equal(events[0].attributes.transaction_journal_id,journal);
+ assert.deepEqual((await (await call('piggy-banks/1/events')).json()).data,events);
+ assert.equal((await (await call('piggy-banks/1')).json()).data.attributes.current_amount,'1512.34');
+ assert.equal((await call(`transactions/${group.id}`,'PUT',{transactions:[{transaction_journal_id:journal,amount:'20.00'}]})).status,200);
+ assert.equal((await (await call('piggy-banks/1')).json()).data.attributes.current_amount,'1512.34');
+});
+
+test('explicit account ID reassigns both splits despite their previous account names',async t=>{
+  const f=await startFixture();t.after(()=>f.close());
+  const call=(path,method='GET',data)=>fetch(`${f.url}/api/v1/${path}`,{method,headers:{Authorization:`Bearer ${f.token}`,'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)})});
+  const split=(description,amount)=>({type:'withdrawal',description,amount,currency_code:'USD',date:'2026-11-20',source_id:'1',destination_name:'Groceries and retail',tags:['bulk-reviewed'],notes:'Keep'});
+  const create=await call('transactions','POST',{group_title:'Bulk example group',transactions:[split('Bulk visible entry','12.34'),split('Hidden bulk sibling','5.67')]});
+  assert.equal(create.status,200);
+  const group=(await create.json()).data;
+  const before=group.attributes.transactions;
+  assert.ok(before.every(s=>s.destination_id==='4'&&s.destination_name==='Groceries and retail'));
+  const update=await call(`transactions/${group.id}`,'PUT',{group_title:group.attributes.group_title,apply_rules:false,fire_webhooks:false,transactions:before.map(s=>({transaction_journal_id:s.transaction_journal_id,source_id:'1',destination_id:'5'}))});
+  assert.equal(update.status,200);
+  const saved=(await (await call(`transactions/${group.id}`)).json()).data;
+  assert.deepEqual(saved,{...group,attributes:{...group.attributes,transactions:before.map(s=>({...s,destination_id:'5',destination_name:'Service providers'}))}});
+  // A subsequent name-based edit must also take precedence over the stored ID.
+  const rename=await call(`transactions/${group.id}`,'PUT',{group_title:group.attributes.group_title,transactions:before.map(s=>({transaction_journal_id:s.transaction_journal_id,destination_name:'Groceries and retail'}))});
+  assert.equal(rename.status,200);
+  assert.deepEqual((await (await call(`transactions/${group.id}`)).json()).data,group);
+});

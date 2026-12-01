@@ -4,6 +4,8 @@ import { credentials } from "@/lib/firefly/session";
 import { allowedHost, sameOrigin } from "@/lib/firefly/config";
 import { allowedOperation, apiError, forward, normalizedPath, safeResponse } from "@/lib/firefly/proxy";
 
+import { validProxyQuery } from "@/lib/firefly/proxy-input";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
@@ -16,7 +18,10 @@ async function handle(request: Request, context: Context) {
   if (process.env.DEMO === "1") {
     if (request.method !== "GET") return apiError("Demo mode is read-only.", 405);
     if (!allowedOperation(path, request.method)) return apiError("API operation is not exposed by Ledgerly.", 404);
-    const url = `${demoOrigin}/${path.map(encodeURIComponent).join("/")}${new URL(request.url).search}`;
+    const incoming = new URL(request.url);
+    if (!validProxyQuery(incoming, path, request.method)) return apiError("Invalid API query parameters.", 400);
+    const query = incoming.searchParams.toString();
+    const url = `${demoOrigin}/${path.map(encodeURIComponent).join("/")}${query ? `?${query}` : ""}`;
     const response = await getResponse(handlers, new Request(url));
     return response ? safeResponse(response) : apiError("Demo endpoint not found.", 404);
   }

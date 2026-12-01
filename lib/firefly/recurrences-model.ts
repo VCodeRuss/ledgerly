@@ -1,3 +1,4 @@
+import { hasUniqueEditIds } from "./edit-preservation";
 import { decimalString, compareDecimal } from "../money/decimal";
 import type { Recurrence } from "./mappers/recurrences";
 import { validDay } from "./subscriptions-model";
@@ -38,6 +39,7 @@ export function validateRecurrence(f:RecurrenceForm,today:string,r?:Recurrence):
   if(!/^\d+$/.test(f.sourceId))errors.sourceId="Choose a source account.";
   if(!/^\d+$/.test(f.destinationId)||f.sourceId===f.destinationId)errors.destinationId="Choose a different destination account.";
   if(!f.currency||r&&f.currency!==r.transactions[0].currency.code)errors.currency="Choose the account currency; existing currency cannot be changed.";
+  if(r?.transactions[0]?.categoryId && !f.categoryId)errors.categoryId="Clear this category in Firefly III.";
   if(!validDay(f.firstDate)||f.firstDate<="1970-01-02"||f.firstDate>="2038-01-17"||(!r&&f.firstDate<=today))errors.firstDate="Choose a valid start date (future date for new recurrences).";
   if(f.repeatUntil&&(!validDay(f.repeatUntil)||f.repeatUntil<f.firstDate))errors.repeatUntil="End date must be on or after the start date.";
   if(!validMoment(f.frequency,f.moment))errors.moment="Enter a valid day or date for this frequency.";
@@ -51,11 +53,17 @@ export function createRecurrenceBody(f:RecurrenceForm,today:string){
   return {type:f.type,title:f.title.trim(),first_date:f.firstDate,repeat_until:f.repeatUntil||null,active:f.active,apply_rules:f.applyRules,notes:f.notes.trim(),repetitions:[repetition(f)],transactions:[{description:f.description.trim(),amount:decimalString(f.amount),source_id:f.sourceId,destination_id:f.destinationId,currency_code:f.currency,...(f.categoryId?{category_id:f.categoryId}:{})}]};
 }
 export function updateRecurrenceBody(f:RecurrenceForm,today:string,r:Recurrence){
-  if(Object.keys(validateRecurrence(f,today,r)).length||!r.transactions.length||r.transactions.some(t=>!t.id))throw new Error("Check the highlighted fields or edit this record in Firefly III.");
+  if(Object.keys(validateRecurrence(f,today,r)).length||!hasUniqueEditIds(r.transactions.map(t=>t.id))||r.active===null||r.applyRules===null)throw new Error("Check the highlighted fields or edit this record in Firefly III.");
   // v6.7.8 requires all existing template IDs even for metadata changes. Missing IDs can delete templates.
   const base={title:f.title.trim(),notes:f.notes.trim(),active:f.active,apply_rules:f.applyRules};
   if(!isSimple(r))return {...base,transactions:r.transactions.map(t=>({id:t.id}))};
   const t=r.transactions[0],p=r.repetitions[0];
   const changes={id:t.id,...(f.description!==t.description?{description:f.description.trim()}:{}),...(f.amount!==t.amount?{amount:decimalString(f.amount)}:{}),...(f.sourceId!==t.sourceId||f.destinationId!==t.destinationId?{source_id:f.sourceId,destination_id:f.destinationId}:{}),...(f.categoryId&&f.categoryId!==t.categoryId?{category_id:f.categoryId}:{})};
   return {...base,...(f.firstDate!==r.firstDate.slice(0,10)?{first_date:f.firstDate}:{}),...(f.repeatUntil!==(r.repeatUntil?.slice(0,10)??"")?{repeat_until:f.repeatUntil||null}:{}),...(f.frequency!==p.type||f.moment!==p.moment||Number(f.skip)!==p.skip||Number(f.weekend)!==p.weekend?{repetitions:[repetition(f)]}:{}),transactions:[changes]};
+}
+
+/** Generated occurrences and latest execution date can change without an editor changing the definition. */
+export function recurrenceEditSnapshot(r: Recurrence) {
+  return { id:r.id,title:r.title,type:r.type,description:r.description,firstDate:r.firstDate,repeatUntil:r.repeatUntil,count:r.count,active:r.active,applyRules:r.applyRules,notes:r.notes,
+    repetitions:r.repetitions.map(({type,moment,skip,weekend,description})=>({type,moment,skip,weekend,description})),transactions:r.transactions };
 }

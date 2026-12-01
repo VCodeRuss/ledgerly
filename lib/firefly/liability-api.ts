@@ -1,17 +1,13 @@
+import { requireCompletePages } from "./pagination";
 import { createFireflyClient } from "./client";
-import { loadAccount, loadAccounts, nextPage } from "./accounts-api";
+import { loadAccount, loadAccounts } from "./accounts-api";
 import { loadTransaction } from "./transactions-api";
 import { mapSingle, mapTransaction, type Account } from "./mappers";
 import { eligibleLiabilityAsset, liabilityMovementBody, confirmsLiabilityMovement, movementError, type LiabilityMovement } from "./liability-movement";
 
 export async function loadLiabilityAssets(account: Account, signal?: AbortSignal) {
-  const assets: Account[] = [];
-  for (let page=1; ; page++) {
-    const result = await loadAccounts(page,signal);
-    assets.push(...result.items.filter(a=>eligibleLiabilityAsset(account,a)));
-    if (!nextPage(result)) break;
-  }
-  return assets;
+  const assets = await requireCompletePages(loadAccounts, { signal });
+  return assets.filter(a=>eligibleLiabilityAsset(account,a));
 }
 // A preflight error means no write was attempted. Anything after POST starts is treated as uncertain until read-back confirms it.
 export async function recordLiabilityMovement(account: Account, form: LiabilityMovement): Promise<{status:"confirmed"}|{status:"not-submitted";message:string}|{status:"unconfirmed"}> {

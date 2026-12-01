@@ -10,3 +10,9 @@ export function TransferAmounts({ split }: { split: TransactionSplit }) {
     <div><span className="block text-xs text-muted-foreground">Received · {received.currency.code??"Unknown"}</span><AccountValue value={received.value} currency={received.currency}/></div>
   </div>;
 }
+
+/** Original currency is informational, not a second native movement. */
+export function OriginalAmount({split}: {split: TransactionSplit}) {
+  if(!["deposit","withdrawal"].includes(split.type)||!split.foreignCurrency.code||split.foreignCurrency.code===split.currency.code||split.foreignAmount===null)return null;
+  return <div className="mt-1 text-xs text-muted-foreground"><span className="block">Original · {split.foreignCurrency.code}</span><AccountValue value={split.foreignAmount} currency={split.foreignCurrency}/></div>;
+}

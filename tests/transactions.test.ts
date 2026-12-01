@@ -12,6 +12,15 @@ describe("T1.3 transactions", () => {
     expect(q).toContain('account_id:"4"'); expect(q).toContain('amount_more:0.10'); expect(q).toContain('date_after:2026-10-31'); expect(q).toContain('date_before:2026-12-01');
     expect(searchQuery({...emptyFilters,start:"2026-11-01"})).toBe("");
   });
+  it("rejects nonexistent calendar dates and retains split dates across offsets", () => {
+    expect(filterError({...emptyFilters,start:"2025-02-30"})).not.toBeNull();
+    const group={...sample,splits:[
+      "2025-12-30T23:59:59-05:00", "2025-12-31T00:00:00+08:00", "2025-12-31T23:59:59-05:00", "2026-01-01T00:00:00+08:00",
+    ].map((date,i)=>({...sample.splits[0],date,journalId:String(i+1)}))};
+    const filters={...emptyFilters,start:"2025-12-31",end:"2025-12-31",search:sample.splits[0].description};
+    expect(transactionRows([group],filters).map(r=>r.split.journalId).sort()).toEqual(["2","3"]);
+    expect(searchQuery(filters)).toContain("date_after:2025-12-30 date_before:2026-01-01");
+  });
   it("validates amount bounds without floating point", () => {
     expect(filterError({...emptyFilters,min:"9007199254740993.12",max:"9007199254740993.13"})).toBeNull();
     expect(filterError({...emptyFilters,min:"5",max:"4"})).not.toBeNull();

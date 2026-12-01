@@ -1,6 +1,7 @@
+import { requireCompletePages } from "./pagination";
 import { createFireflyClient } from "./client";
-import { AccountApiError, loadAccounts, loadCurrencies, nextPage } from "./accounts-api";
-import { mapPage, mapSingle, mapSavingsGoal, type Account, type SavingsGoal } from "./mappers";
+import { AccountApiError, loadAccounts, loadCurrencies } from "./accounts-api";
+import { mapPage, mapSingle, mapSavingsGoal, type SavingsGoal } from "./mappers";
 import { allocationBody, allocations, createGoalBody, editGoalBody, sameGoalState, sameGoalAllocations, type GoalForm, type GoalMetadataForm } from "./goals-model";
 import { compareDecimal } from "../money/decimal";
 import type { components } from "./generated/schema";
@@ -17,12 +18,8 @@ export async function loadGoal(id:string,signal?:AbortSignal) {
   return mapSingle(checked(r.data,r.error,r.response),mapSavingsGoal);
 }
 export async function loadGoalAccounts(signal?:AbortSignal) {
-  const rows:Account[]=[];
-  for(let page=1;;page++) {
-    const result=await loadAccounts(page,signal);
-    rows.push(...result.items.filter(a=>a.type==="asset" && a.active!==false && a.currency.code && a.currency.decimalPlaces!==null));
-    if(!nextPage(result)) return rows;
-  }
+  const rows = await requireCompletePages(loadAccounts, { signal });
+  return rows.filter(a=>a.type==="asset" && a.active!==false && a.currency.code && a.currency.decimalPlaces!==null);
 }
 export async function createGoal(form:GoalForm,places:number) {
   const currencies=await loadCurrencies();

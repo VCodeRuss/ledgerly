@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2.0 — Transaction completeness update
+
+### Added
+
+- Transaction references and six additional accounting dates, with split-level metadata and explicit clearing for supported fields.
+- Foreign-currency income and expenses with separate native and original amounts and post-save verification.
+- Transaction relationship management and eligible same-currency goal-linked transfers.
+- Advanced transaction filters, connection-specific browser-local presets and review-before-save cloning.
+- Bulk operation previews, explicit confirmation, per-group outcomes and selected ordinary expense counterparty reassignment.
+
+### Fixed and tightened
+
+- Shared calendar-date handling, complete pagination where required, and preservation of untouched edit fields.
+- Transaction collection handles journal-based totals and non-overlapping cross-page split fragments, with detail verification.
+- Read-only handling for protected accounting entries, reconciled groups and goal-linked transfers.
+- Distinguish native net worth from balances that include virtual adjustments.
+- Request-body and query validation at the proxy; 80 reviewed browser operations, including the new transaction-link and goal-event routes.
+- Reveal optional form sections containing validation errors and retain entered values.
+
+### Verification and limitations
+
+- Disposable Firefly III 6.7.8 probes verified the supported metadata, foreign amount, link, goal and selected-group expense update contracts. Search discovery found inclusive boundaries and ignored operators; the frontend uses controlled filters.
+- Foreign-pair removal, saved foreign-currency replacement, link-note editing, goal reassignment and cross-currency liability movements remain restricted. Bulk operations are non-atomic. Full native UI parity, reconciliation and converted net worth are not claimed.
+- See [release checklist](RELEASE-CHECKLIST.md) for final candidate, dependency and image verification.
+
 ## 1.1.0
 
 ### Added

@@ -117,6 +117,36 @@ test('runtime proxy denies unreviewed routes without forwarding to Firefly', asy
   expect(after.writes).toEqual(before.writes);
 });
 
+test('proxy input validation rejects unsupported fields and queries before forwarding', async ({ page, request }) => {
+  await connect(page);
+  const invalid = [
+    ['PUT','bills/987654321',{name:'Synthetic',currency_code:'USD'}],
+    ['PUT','accounts/987654321',{name:'Synthetic',active:true,include_net_worth:true,opening_balance:'100.00'}],
+    ['PUT','transactions/987654321',{apply_rules:false,fire_webhooks:false,transactions:[{transaction_journal_id:'1',type:'deposit'}]}],
+    ['POST','rules/987654321/trigger?start=2025-02-01',undefined],
+    ['POST','rules/987654321/trigger?start=2025-02-01&end=2025-02-28&end=2025-03-01',undefined],
+    ['GET','rules/987654321/test?start=2025-02-30&end=2025-03-01',undefined],
+    ['GET','accounts/987654321?_method=DELETE',undefined],
+    ['DELETE','transactions/987654321',{unexpected:true}],
+  ];
+  const before=await state(request);
+  for(const [method,path,data] of invalid){
+    const r=await page.request.fetch(`${live}/api/ff/v1/${path}`,{method,headers:{Origin:live},...(data===undefined?{}:{data}),maxRedirects:0,failOnStatusCode:false});
+    expect(r.status(),`${method} ${path}`).toBe(400);
+    expect((await r.json()).message).toMatch(/^Invalid API (?:query parameters|request body)\.$/);
+  }
+  const rejected=await state(request);
+  expect(rejected.requests.slice(before.requests.length).filter(r=>r.path.includes('987654321'))).toEqual([]);
+  expect(rejected.writes).toEqual(before.writes);
+  expect(rejected.transactions).toEqual(before.transactions);
+  const demoRead=await request.get(`${demo}/api/ff/v1/accounts?limit=51`);
+  expect(demoRead.status()).toBe(400);
+  // Positive UI control: current legal transaction shape remains usable.
+  await go(page,'transactions','Transactions');
+  await save(await expense(page,'Proxy input positive control'));
+  expect(split(await state(request),'Proxy input positive control').amount).toBe('12.34');
+});
+
 test('expense create, search, rejected edit rollback, successful edit and delete', async ({ page, request }) => {
   await connect(page);
   await go(page, 'transactions', 'Transactions');
@@ -202,7 +232,8 @@ test('USD/PHP and PHP/USD transfer amounts, same currency and validation', async
     await d.getByLabel('Description').fill(description);
     if (received) {
       await d.getByRole('button', { name: 'Save transaction', exact: true }).click();
-      await expect(d.getByText('Enter the amount in the other currency.', { exact: true })).toBeVisible();
+      await expect(d.locator('section span[role="alert"]').getByText('Enter the amount in the other currency.', { exact: true })).toBeVisible();
+      await expect(d.locator('[data-editor-errors]').getByText('Enter the amount in the other currency.', { exact: true })).toBeVisible();
       await expect.poll(async () => split(await state(request), description)).toBeUndefined();
       await d.getByLabel(/Amount received/).fill(received);
     } else await expect(d.getByLabel(/Amount received/)).toHaveCount(0);
@@ -281,6 +312,12 @@ test('dashboard native net worth and explicitly labeled fallback', async ({ page
   await expect(page.getByRole('heading', { name: 'Account balances by currency' })).toBeVisible();
   await expect(page.getByText('Native account balances', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Net worth by currency' })).toHaveCount(0);
+  await expect(page.getByText('Showing dated balances of currently active asset and liability accounts', {exact:false})).toBeVisible();
+  await control(request, 'balance-unknown-scope');
+  await page.reload();
+  const fallback=page.locator('[data-slot=card]').filter({has:page.getByRole('heading',{name:'Account balances by currency'})});
+  await expect(fallback.getByText('Some dated balances or account details are unavailable; the breakdown is incomplete.')).toBeVisible();
+  await expect(fallback.getByText('12,345.67',{exact:false})).toHaveCount(0);
 });
 
 test('budget create, edit, cancellation and deletion preserve other records', async ({ page, request }) => {
@@ -337,6 +374,21 @@ test('subscription expense link, reassignment, unrelated edit and unlink without
     expect(split(s, 'Subscription fixture').bill_id).toBe(choice === '' ? null : '2');
     expect(split(s, 'Subscription fixture').amount).toBe('12.34');
   }
+});
+
+test('edit preservation: stale subscription edit never overwrites a newer note', async ({ page, request }) => {
+  await connect(page);
+  await go(page, 'subscriptions', 'Subscriptions');
+  const original=(await state(request)).bills[0];
+  await page.getByRole('button', { name: `Edit ${original.attributes.name}`, exact:true }).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('Subscription name').fill('Stale rename');
+  await control(request,'bill-note',{id:original.id,notes:'Newer synthetic note'});
+  await dialog.getByRole('button',{name:'Save subscription',exact:true}).click();
+  await expect(dialog.getByText(/This record or its related information has changed/)).toBeVisible();
+  const after=await state(request);
+  expect(after.bills.find(b=>b.id===original.id).attributes).toEqual({...original.attributes,notes:'Newer synthetic note'});
+  expect(after.requests.filter(r=>r.method==='PUT'&&r.path===`/api/v1/bills/${original.id}`)).toHaveLength(0);
 });
 
 test('subscription definition create, edit and delete', async ({ page, request }) => {
@@ -457,4 +509,352 @@ test.describe('budget month picker', () => {
       }
     });
   }
+});
+
+// P1: dates are calendar selections; a widened account read must not widen display.
+test('date boundaries: account activity retains only selected-day splits', async ({ page, request }) => {
+  await connect(page);
+  const entries = [
+    ['Previous-day activity','2025-12-30T23:59:59-05:00'],
+    ['Selected-day early activity','2025-12-31T00:00:00+08:00'],
+    ['Selected-day late activity','2025-12-31T23:59:59-05:00'],
+    ['Following-day activity','2026-01-01T00:00:00+08:00'],
+  ];
+  // Seed only the owned synthetic HTTP fixture. Intentionally mix split dates to exercise local filtering.
+  const seeded = await request.post(`${fixture}/api/v1/transactions`, {
+    headers: { Authorization: `Bearer ${process.env.E2E_TOKEN}` },
+    data: { group_title: 'Date boundaries', transactions: entries.map(([description,date])=>({type:'withdrawal',description,date,amount:'12.34',currency_code:'USD',source_id:'1',destination_name:'Groceries and retail'})) },
+  });
+  expect(seeded.ok()).toBeTruthy();
+  const before = await state(request);
+  await page.goto(`${live}/accounts/1`);
+  await page.getByLabel('From date', { exact:true }).fill('2025-12-31');
+  await page.getByLabel('To date', { exact:true }).fill('2025-12-31');
+  const read = page.waitForRequest(r=>{
+    const u=new URL(r.url());return r.method()==='GET'&&u.pathname==='/api/ff/v1/accounts/1/transactions'&&u.searchParams.get('start')==='2025-12-31';
+  });
+  await page.getByRole('button',{name:'Apply period'}).click();
+  expect(new URL((await read).url()).searchParams.get('end')).toBe('2026-01-01');
+  await expect(page.getByText('Selected-day early activity',{exact:true})).toBeVisible();
+  await expect(page.getByText('Selected-day late activity',{exact:true})).toBeVisible();
+  await expect(page.getByText('Previous-day activity',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Following-day activity',{exact:true})).toHaveCount(0);
+  expect((await state(request)).writes).toEqual(before.writes);
+});
+
+test('date boundaries: one-day report keeps exact aggregate request bounds', async ({ page, request }) => {
+  await connect(page);
+  await go(page,'reports','Reports');
+  const before = await state(request);
+  await page.getByRole('button',{name:'Income vs. expense',exact:true}).click();
+  await page.getByRole('combobox',{name:'Date range',exact:true}).selectOption('Custom');
+  await page.getByLabel('Start date',{exact:true}).fill('2025-12-31');
+  await page.getByLabel('End date',{exact:true}).fill('2025-12-31');
+  const paths=['/api/ff/v1/insight/income/total','/api/ff/v1/insight/expense/total'];
+  const reads=paths.map(path=>page.waitForRequest(r=>{const u=new URL(r.url());return r.method()==='GET'&&u.pathname===path&&u.searchParams.get('start')==='2025-12-31';}));
+  await page.getByRole('button',{name:'Apply range'}).click();
+  for(const read of await Promise.all(reads)) expect(new URL(read.url()).searchParams.get('end')).toBe('2025-12-31');
+  await expect(page.getByText('No report data for this period and currency. Try changing the filters.')).toBeVisible();
+  expect((await state(request)).writes).toEqual(before.writes);
+});
+
+async function paginatedBudgetReport(page, repeatSecondPage=false) {
+  const reads=[];
+  await page.route('**/api/ff/v1/budgets?**', async route=>{
+    const requested=Number(new URL(route.request().url()).searchParams.get('page')??1);
+    reads.push(requested);
+    const n=repeatSecondPage?1:requested;
+    await route.fulfill({json:{data:[{type:'budgets',id:String(9000+n),attributes:{name:`Pagination budget ${n}`,active:true}}],meta:{pagination:{total:2,count:1,per_page:1,current_page:n,total_pages:2}}}});
+  });
+  await page.route('**/api/ff/v1/budgets/*/limits?**',async route=>{
+    const u=new URL(route.request().url()),id=u.pathname.split('/').at(-2);
+    if(!['9001','9002'].includes(id))return route.continue();
+    await route.fulfill({json:{data:[{type:'budget_limits',id:id,budget_id:id,attributes:{budget_id:id,start:u.searchParams.get('start'),end:u.searchParams.get('end'),currency_code:'USD',currency_symbol:'$',currency_decimal_places:2,amount:'100.00',spent:[]}}],meta:{pagination:{total:1,count:1,per_page:50,current_page:1,total_pages:1}}}});
+  });
+  await page.getByRole('button',{name:'Budget performance',exact:true}).click();
+  return reads;
+}
+
+test('pagination completeness: report includes second page before enabling CSV export',async({page,request})=>{
+  await connect(page);
+  await go(page,'reports','Reports');
+  const before=await state(request);
+  const reads=await paginatedBudgetReport(page);
+  const table=page.getByRole('region',{name:'Report data table'});
+  await expect(table.getByText('Pagination budget 1',{exact:true})).toBeVisible();
+  await expect(table.getByText('Pagination budget 2',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Export CSV',exact:true})).toBeEnabled();
+  expect(reads).toContain(2);
+  expect((await state(request)).writes).toEqual(before.writes);
+});
+
+test('pagination completeness: repeated page blocks report and CSV export',async({page,request})=>{
+  await connect(page);
+  await go(page,'reports','Reports');
+  const before=await state(request);
+  const reads=await paginatedBudgetReport(page,true);
+  await expect(page.getByText('Could not load the complete list. Refresh or narrow the selection before continuing.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Export CSV',exact:true})).toBeDisabled();
+  await expect(page.getByRole('region',{name:'Report data table'})).toHaveCount(0);
+  expect(reads).toContain(2);
+  expect((await state(request)).writes).toEqual(before.writes);
+});
+
+
+for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
+  test(`functional UI: optional field errors are revealed at ${viewport.width}px`, async ({page,request})=>{
+    await page.setViewportSize(viewport);
+    await connect(page);
+    const d=await expense(page,'Disclosure regression');
+    const optional=d.locator('details').filter({hasText:'Tags and notes'});
+    await expect(optional).toHaveJSProperty('open',false);
+    await optional.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(optional).toHaveJSProperty('open',true);
+    await d.getByLabel('Notes',{exact:true}).fill('Preserve this note');
+    await optional.locator('summary').click();
+    await expect(optional).toHaveJSProperty('open',false);
+    const before=await state(request);
+    for(let attempt=0;attempt<2;attempt++){
+      await control(request,'fail',{method:'POST',path:'transactions',field:'transactions.0.notes'});
+      await d.getByRole('button',{name:'Save transaction',exact:true}).click();
+      await expect(optional).toHaveJSProperty('open',true);
+      await expect(d.locator('[data-editor-errors]')).toBeFocused();
+      await expect(optional.locator('textarea')).toHaveValue('Preserve this note');
+      await expect(optional.locator('textarea')).toHaveAttribute('aria-invalid','true');
+      await expect(d.getByText('PRIVATE_FIXTURE_ERROR')).toHaveCount(0);
+      await expect.poll(async()=>(await state(request)).transactions).toEqual(before.transactions);
+      await optional.locator('summary').click();
+      await expect(optional).toHaveJSProperty('open',false);
+    }
+    await save(d);
+    expect(split(await state(request),'Disclosure regression').notes).toBe('Preserve this note');
+  });
+}
+
+
+test('transaction status: protected groups show labels and reject stale bulk deletion',async({page,request})=>{
+  await connect(page);
+  await control(request,'transaction-status',{});
+  await go(page,'transactions','Transactions');
+  await page.getByRole('button',{name:'Clear all',exact:true}).click();
+  // Split descriptions include a visible Split label inside the same paragraph.
+  await expect(page.locator('p').filter({hasText:/^Already reconciled\s*Split$/})).toBeVisible();
+  await expect(page.locator('p').filter({hasText:/^Protected sibling\s*Split$/})).toBeVisible();
+  for(const name of ['Initial account entry','Correction entry','Credit entry','Debit entry'])await expect(page.getByText(name,{exact:true})).toBeVisible();
+  await expect(page.getByText('Reconciled',{exact:true})).toBeVisible();
+  for(const label of ['Opening balance','Reconciliation','Liability credit','Liability debit'])await expect(page.getByText(label,{exact:true})).toBeVisible();
+  for(const name of ['Already reconciled','Protected sibling','Initial account entry','Correction entry','Credit entry','Debit entry']){
+    await expect(page.getByRole('checkbox',{name:`Select group: ${name}`,exact:true})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:`Edit ${name}`,exact:true})).toHaveCount(0);
+  }
+  await expect(page.getByRole('button',{name:'Edit Ordinary entry',exact:true})).toBeVisible();
+  await page.getByRole('checkbox',{name:'Select displayed transaction groups',exact:true}).check();
+  await expect(page.getByText(/1 selected/)).toBeVisible();
+  await page.getByRole('button',{name:'Delete',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Confirm deletion',exact:true})).toBeEnabled();
+  await control(request,'transaction-status',{reconcileId:'9006'});
+  const before=await state(request);
+  await page.getByRole('button',{name:'Confirm deletion',exact:true}).click();
+  await expect(page.getByText(/Ordinary entry \(group 9006\): Reconciled transaction groups are read-only here/)).toBeVisible();
+  const after=await state(request);
+  expect(after.writes).toEqual(before.writes);
+  const attempts=after.requests.slice(before.requests.length);
+  expect(attempts.some(r=>r.method==='GET'&&r.path==='/api/v1/transactions/9006')).toBe(true);
+  expect(attempts.filter(r=>r.method==='DELETE'||r.method==='PUT')).toEqual([]);
+  expect(after.transactions).toEqual(before.transactions);
+});
+
+test('transaction references: create, reopen, preserve, edit and clear metadata',async({page,request})=>{
+ await connect(page);await go(page,'transactions','Transactions');
+ let d=await expense(page,'Reference test expense');
+ await d.locator('summary').filter({hasText:/^References$/}).click();
+ await d.getByLabel('Internal reference',{exact:true}).fill('REF-100');
+ await d.getByLabel('External ID',{exact:true}).fill('EXT-100');
+ await d.getByLabel('External URL',{exact:true}).fill('https://example.invalid/receipt');
+ await d.locator('summary').filter({hasText:/^Additional dates$/}).click();
+ await d.getByLabel('Invoice date',{exact:true}).fill('2025-02-03');
+ await d.getByLabel('Payment date',{exact:true}).fill('2025-02-04');
+ await save(d);await search(page,'Reference test expense');
+ const stored=split(await state(request),'Reference test expense');
+ expect(stored).toMatchObject({internal_reference:'REF-100',external_id:'EXT-100',external_url:'https://example.invalid/receipt',amount:'12.34'});
+ expect(stored.invoice_date.slice(0,10)).toBe('2025-02-03');
+ expect(stored.payment_date.slice(0,10)).toBe('2025-02-04');
+ const open=async()=>{await page.getByRole('button',{name:'Edit Reference test expense',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Edit transaction'});await expect(dialog.getByLabel('Description')).toBeVisible();return dialog;};
+ d=await open();await d.locator('[data-quick-amount]').fill('23.45');await save(d,'Save changes');
+ const preserved=split(await state(request),'Reference test expense');
+ expect(preserved).toMatchObject({amount:'23.45',internal_reference:stored.internal_reference,external_id:stored.external_id,external_url:stored.external_url,invoice_date:stored.invoice_date,payment_date:stored.payment_date});
+ d=await open();await d.locator('summary').filter({hasText:/^References$/}).click();
+ await expect(d.getByLabel('Internal reference',{exact:true})).toHaveValue('REF-100');
+ await d.getByLabel('External URL',{exact:true}).fill('javascript:alert(1)');
+ const before=await state(request);await d.getByRole('button',{name:'Save changes',exact:true}).click();
+ await expect(d.getByText('Enter an absolute HTTP or HTTPS URL without credentials.').first()).toBeVisible();
+ expect((await state(request)).writes).toEqual(before.writes);
+ await d.locator('input[name="splits.0.external_url"]').fill('');await d.getByLabel('Internal reference',{exact:true}).fill('REF-200');
+ await d.locator('summary').filter({hasText:/^Additional dates$/}).click();
+ await expect(d.getByLabel('Invoice date',{exact:true})).toHaveValue('2025-02-03');
+ await d.getByLabel('Invoice date',{exact:true}).fill('');await save(d,'Save changes');
+ expect(split(await state(request),'Reference test expense')).toMatchObject({amount:'23.45',internal_reference:'REF-200',external_id:'EXT-100',external_url:null,invoice_date:null,payment_date:stored.payment_date});
+});
+
+test('foreign amounts: create, preserve, edit and prevent removal',async({page,request})=>{
+ await connect(page);await go(page,'transactions','Transactions');
+ let d=await expense(page,'Foreign expense regression');
+ await d.locator('summary').filter({hasText:/^Foreign currency \(optional\)$/}).click();
+ await d.getByRole('combobox',{name:'Original currency',exact:true}).selectOption('PHP');
+ await d.getByLabel('Original amount (PHP)',{exact:true}).fill('690.25');
+ await save(d);await search(page,'Foreign expense regression');
+ expect(split(await state(request),'Foreign expense regression')).toMatchObject({amount:'12.34',currency_code:'USD',foreign_amount:'690.25',foreign_currency_code:'PHP'});
+ await expect(page.getByText('Original · PHP',{exact:true})).toBeVisible();
+ const open=async()=>{await page.getByRole('button',{name:'Edit Foreign expense regression',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Edit transaction'});await expect(dialog.getByLabel('Description')).toBeVisible();return dialog;};
+ d=await open();await d.locator('[data-quick-amount]').fill('13.34');await save(d,'Save changes');
+ expect(split(await state(request),'Foreign expense regression')).toMatchObject({amount:'13.34',foreign_amount:'690.25'});
+ d=await open();await d.locator('summary').filter({hasText:/^Foreign currency · PHP$/}).click();
+ await expect(d.getByRole('combobox',{name:'Original currency',exact:true})).toBeDisabled();
+ await d.getByLabel('Original amount (PHP)',{exact:true}).fill('700.00');await save(d,'Save changes');
+ expect(split(await state(request),'Foreign expense regression')).toMatchObject({amount:'13.34',foreign_amount:'700.00',foreign_currency_code:'PHP'});
+ d=await editor(page);await d.getByRole('button',{name:'Income',exact:true}).click();
+ await d.getByLabel('Receiving account').selectOption('90');await d.getByRole('combobox',{name:'Payer',exact:true}).selectOption('name:Employer');
+ await d.locator('[data-quick-amount]').fill('112.00');await d.getByLabel('Description').fill('Foreign income regression');
+ await d.locator('summary').filter({hasText:/^Foreign currency \(optional\)$/}).click();await d.getByRole('combobox',{name:'Original currency',exact:true}).selectOption('USD');await d.getByLabel('Original amount (USD)',{exact:true}).fill('2.00');await save(d);
+ expect(split(await state(request),'Foreign income regression')).toMatchObject({type:'deposit',amount:'112.00',currency_code:'PHP',foreign_amount:'2.00',foreign_currency_code:'USD'});
+});
+
+test('transaction links: create and remove a directional journal relationship without changing transactions',async({page,request})=>{
+  await connect(page);await go(page,'transactions','Transactions');
+  await save(await expense(page,'Link source expense'));
+  await save(await expense(page,'Link target expense'));
+  const before=await state(request);
+  const inward=split(before,'Link source expense').transaction_journal_id,outward=split(before,'Link target expense').transaction_journal_id;
+  await page.getByRole('button',{name:'Manage links for Link source expense',exact:true}).click();
+  const d=page.getByRole('dialog',{name:'Transaction links',exact:true});
+  await expect(d.getByText('No links for this entry.',{exact:true})).toBeVisible();
+  await d.getByRole('combobox',{name:'Linked entry',exact:true}).selectOption(outward);
+  await d.getByRole('combobox',{name:'Relationship type',exact:true}).selectOption('3');
+  await d.getByRole('combobox',{name:'Relationship direction',exact:true}).selectOption('inward');
+  await d.getByRole('textbox',{name:'Link notes (optional)',exact:true}).fill('Synthetic relationship');
+  await d.getByRole('button',{name:'Create link',exact:true}).click();
+  await expect(d.getByText('Transaction linked.',{exact:true})).toBeVisible();
+  const linked=await state(request);expect(linked['transaction-links']).toHaveLength(1);expect(linked['transaction-links'][0].attributes).toMatchObject({inward_id:inward,outward_id:outward,link_type_id:'3',notes:'Synthetic relationship'});
+  expect(linked.transactions).toEqual(before.transactions);
+  await d.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Manage links for Link target expense',exact:true}).click();
+  await expect(d.getByRole('region',{name:'Existing links'}).getByText('(partially) pays for',{exact:true})).toBeVisible();
+  await d.getByRole('button',{name:'Remove link',exact:true}).click();
+  await d.getByRole('button',{name:'Confirm removal',exact:true}).click();
+  await expect(d.getByText('Link removed.',{exact:true})).toBeVisible();
+  const after=await state(request);expect(after['transaction-links']).toEqual([]);expect(after.transactions).toEqual(before.transactions);expect(after.accounts).toEqual(before.accounts);
+});
+
+test('goal linking: create verified allocation and protect linked transfer from bulk deletion',async({page,request})=>{
+ await connect(page);await go(page,'transactions','Transactions');
+ const d=await editor(page);await d.getByRole('button',{name:'Transfer',exact:true}).click();
+ await d.getByLabel('From account').selectOption('1');await d.getByLabel('To account').selectOption('2');
+ await d.locator('[data-quick-amount]').fill('12.34');await d.getByLabel('Description').fill('Goal transfer regression');
+ await d.getByRole('combobox',{name:'Savings goal',exact:true}).selectOption('1');await save(d);
+ const saved=await state(request),g=saved.transactions.find(t=>t.attributes.transactions.some(s=>s.description==='Goal transfer regression'));
+ expect(saved['piggy-banks'][0].attributes.current_amount).toBe('1512.34');expect(saved.goalEvents).toHaveLength(1);
+ expect(saved.writes.find(w=>w.method==='POST'&&w.path==='transactions')?.body).toMatchObject({apply_rules:false,fire_webhooks:false,transactions:[{piggy_bank_id:1,amount:'12.34'}]});
+ await page.getByRole('button',{name:'Edit Goal transfer regression',exact:true}).click();
+ const edit=page.getByRole('dialog',{name:'Edit transaction',exact:true});await expect(edit.getByText('Goal-linked transfers are read-only here. Review the allocation in Firefly III.',{exact:true})).toBeVisible();
+ await expect(edit.getByText('12.34 USD',{exact:true})).toBeVisible();await expect(edit.getByRole('button',{name:'Save transaction',exact:true})).toHaveCount(0);
+ await edit.getByRole('button',{name:'Close transaction editor',exact:true}).click();
+ await page.getByRole('checkbox',{name:'Select group: Goal transfer regression',exact:true}).check();
+ await page.getByRole('button',{name:'Delete',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Confirm deletion',exact:true})).toBeDisabled();
+ await expect(page.getByRole('region',{name:'Bulk operation preview'}).getByText(/Goal-linked transfers are read-only here/)).toBeVisible();
+ const after=await state(request);expect(after.requests.filter(x=>x.method==='DELETE'&&x.path===`/api/v1/transactions/${g.id}`)).toHaveLength(0);expect(after.transactions).toEqual(saved.transactions);expect(after.goalEvents).toEqual(saved.goalEvents);
+});
+
+test('advanced search and cloning: saved filters, partial split search and new draft',async({page,request})=>{
+  await connect(page);await go(page,'transactions','Transactions');
+  let d=await expense(page,'Clone source visible');
+  await d.locator('summary').filter({hasText:/^References$/}).click();
+  await d.locator('input[name="splits.0.external_id"]').fill('CLONE-EXTERNAL');
+  await d.getByRole('button',{name:'Add split',exact:true}).click();
+  await d.getByLabel('Split group title').fill('Clone split group');
+  await d.locator('input[name="splits.1.amount"]').fill('5.67');
+  await d.locator('input[name="splits.1.description"]').fill('Hidden clone sibling');
+  await save(d);
+  const before=await state(request);
+  const source=before.transactions.find(t=>t.attributes.group_title==='Clone split group');
+  expect(source.attributes.transactions).toHaveLength(2);
+  await page.getByRole('button',{name:'Filters',exact:true}).click();
+  await page.getByRole('textbox',{name:'Search transaction descriptions'}).fill('Clone source visible');
+  await page.getByRole('textbox',{name:'External ID equals',exact:true}).fill('CLONE-EXTERNAL');
+  await page.getByRole('button',{name:'Apply',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Clone Clone source visible',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Clone Hidden clone sibling',exact:true})).toHaveCount(0);
+  await page.getByRole('textbox',{name:'Filter name',exact:true}).fill('Clone source filter');
+  await page.getByRole('button',{name:'Save filter',exact:true}).click();
+  await page.reload();
+  await page.getByRole('button',{name:'Filters',exact:true}).click();
+  await page.getByRole('combobox',{name:'Saved filter',exact:true}).selectOption('Clone source filter');
+  await page.getByRole('button',{name:'Load filter',exact:true}).click();
+  await expect(page.getByRole('textbox',{name:'External ID equals',exact:true})).toHaveValue('CLONE-EXTERNAL');
+  await page.getByRole('button',{name:'Clone Clone source visible',exact:true}).click();
+  d=page.getByRole('dialog',{name:'Clone transaction',exact:true});
+  await expect(d.locator('input[name="splits.1.description"]')).toHaveValue('Hidden clone sibling');
+  await expect(d.locator('input[name="splits.1.amount"]')).toHaveValue('5.67');
+  const draftState=await state(request);
+  expect(draftState.writes).toEqual(before.writes);
+  expect(draftState.requests.slice(before.requests.length).some(r=>r.method==='GET'&&r.path===`/api/v1/transactions/${source.id}`)).toBe(true);
+  await d.locator('input[name="splits.0.description"]').fill('Cloned first entry');
+  await d.locator('input[name="splits.1.description"]').fill('Cloned sibling');
+  await d.getByLabel('Split group title').fill('New clone group');
+  await save(d);
+  const after=await state(request);
+  expect(after.transactions.find(t=>t.id===source.id)).toEqual(source);
+  const newGroup=after.transactions.find(t=>t.attributes.group_title==='New clone group');
+  expect(newGroup.id).not.toBe(source.id);
+  expect(newGroup.attributes.transactions.map(s=>s.amount)).toEqual(['12.34','5.67']);
+  expect(newGroup.attributes.transactions.every(s=>!s.external_id&&!s.bill_id&&!s.reconciled&&!source.attributes.transactions.some(o=>o.transaction_journal_id===s.transaction_journal_id))).toBe(true);
+  const write=after.writes.at(-1);
+  expect(write).toMatchObject({method:'POST',path:'transactions',body:{error_if_duplicate_hash:true,apply_rules:false,fire_webhooks:false}});
+  expect(write.body.transactions.every(s=>!s.transaction_journal_id&&!s.piggy_bank_id)).toBe(true);
+  await page.getByRole('button',{name:'Remove filter',exact:true}).click();
+  await expect(page.getByRole('combobox',{name:'Saved filter',exact:true})).toHaveValue('');
+});
+
+test('bulk preview: hidden siblings, cancel, confirm and expense reassignment',async({page,request})=>{
+  await connect(page);await go(page,'transactions','Transactions');
+  const d=await expense(page,'Bulk visible entry');
+  await d.getByRole('button',{name:'Add split',exact:true}).click();
+  await d.getByLabel('Split group title').fill('Bulk example group');
+  await d.locator('input[name="splits.1.amount"]').fill('5.67');
+  await d.locator('input[name="splits.1.description"]').fill('Hidden bulk sibling');
+  await save(d);
+  const before=await state(request),group=before.transactions.find(t=>t.attributes.group_title==='Bulk example group');
+  expect(group.attributes.transactions).toHaveLength(2);
+  await search(page,'Bulk visible entry');
+  await page.getByRole('checkbox',{name:'Select group: Bulk visible entry',exact:true}).check();
+  await expect(page.getByRole('checkbox',{name:'Select group: Hidden bulk sibling',exact:true})).toHaveCount(0);
+  await page.getByPlaceholder('Tag name',{exact:true}).fill('bulk-reviewed');
+  await page.getByRole('button',{name:'Tag',exact:true}).click();
+  const preview=page.getByRole('region',{name:'Bulk operation preview',exact:true});
+  await expect(preview.getByText(/Hidden bulk sibling/)).toBeVisible();
+  expect((await state(request)).writes).toEqual(before.writes);
+  await preview.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(preview).toHaveCount(0);
+  expect((await state(request)).writes).toEqual(before.writes);
+  await page.getByRole('button',{name:'Tag',exact:true}).click();
+  await preview.getByRole('button',{name:'Confirm changes',exact:true}).click();
+  const results=page.getByRole('region',{name:'Bulk operation results',exact:true});
+  await expect(results.getByText('1 confirmed · 0 failed or unconfirmed',{exact:true})).toBeVisible();
+  const tagged=await state(request);
+  expect(tagged.transactions.find(t=>t.id===group.id).attributes.transactions.every(s=>s.tags.includes('bulk-reviewed'))).toBe(true);
+  await page.getByRole('checkbox',{name:'Select group: Bulk visible entry',exact:true}).check();
+  await page.getByRole('combobox',{name:/Replace expense counterparty/}).selectOption('5');
+  await page.getByRole('button',{name:'Reassign expenses',exact:true}).click();
+  await expect(preview.getByText(/Reassign to: Service providers/)).toBeVisible();
+  await expect(preview.getByText(/Hidden bulk sibling/)).toBeVisible();
+  expect((await state(request)).writes).toEqual(tagged.writes);
+  await preview.getByRole('button',{name:'Confirm changes',exact:true}).click();
+  await expect(results.getByText('1 confirmed · 0 failed or unconfirmed',{exact:true})).toBeVisible();
+  const after=await state(request),updated=after.transactions.find(t=>t.id===group.id);
+  expect(updated.attributes.transactions.map(s=>s.transaction_journal_id)).toEqual(group.attributes.transactions.map(s=>s.transaction_journal_id));
+  expect(updated.attributes.transactions.map(s=>s.amount)).toEqual(group.attributes.transactions.map(s=>s.amount));
+  expect(updated.attributes.transactions.every(s=>s.destination_id==='5'&&s.tags.includes('bulk-reviewed'))).toBe(true);
+  expect(after.transactions.filter(t=>t.id!==group.id)).toEqual(before.transactions.filter(t=>t.id!==group.id));
+  expect(after.writes.filter(w=>w.path==='data/bulk/transactions')).toHaveLength(0);
 });

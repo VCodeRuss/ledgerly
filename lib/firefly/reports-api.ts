@@ -3,7 +3,8 @@ import { AccountApiError } from "./accounts-api";
 import { loadBudgets, loadBudgetLimits } from "./budgets-api";
 import { loadCategoryInsight } from "./dashboard-api";
 import { loadNativeWorthAt } from "./combined-net-worth-api";
-import { shiftDay, snapshotDays } from "./dashboard-model";
+import { snapshotDays } from "./dashboard-model";
+import { closingBalanceRange, exactReportRange } from "./calendar-date";
 import { array, record, text } from "./mappers/read";
 import { decimalString } from "../money/value";
 import type { DateRange } from "./budgets-model";
@@ -17,6 +18,7 @@ function checked(data:unknown,error:unknown,response:Response) {
   return data;
 }
 export async function loadReport(kind:ReportKind,range:DateRange,code:string,today:string,signal?:AbortSignal):Promise<ReportData> {
+  range = exactReportRange(range,today);
   switch(kind) {
     case "categories":return categoryReport(await loadCategoryInsight(range,signal),code);
     case "cashflow": {
@@ -27,7 +29,7 @@ export async function loadReport(kind:ReportKind,range:DateRange,code:string,tod
     case "networth": {
       const rows=[];
       for(const date of snapshotDays(range)) {
-        try {rows.push({date,value:await loadNativeWorthAt({start:shiftDay(date,-1),end:date},code,signal)});}catch{if(signal?.aborted)throw new Error("Report request cancelled");rows.push({date,value:null});}
+        try {rows.push({date,value:await loadNativeWorthAt(closingBalanceRange(date),code,signal)});}catch{if(signal?.aborted)throw new Error("Report request cancelled");rows.push({date,value:null});}
       }
       const report=netWorthReport(rows);
       return {...report,rows:report.rows.map(r=>({...r,detail:r.values[0]===null?"Native snapshot unavailable.":"Native net worth"}))};

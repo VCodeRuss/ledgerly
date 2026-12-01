@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const source=readFileSync(new URL('../lib/firefly/edit-preservation.ts',import.meta.url),'utf8');
+const result=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.equal(result.diagnostics.length,0);
+const {hasUniqueEditIds,sameEditSnapshot}=await import(`data:text/javascript;base64,${Buffer.from(result.outputText).toString('base64')}`);
+test('unique positive string IDs only, no precision coercion',()=>{assert.equal(hasUniqueEditIds(['1','900719925474099312345']),true);for(const ids of [[],['0'],['01'],[''],[null],[undefined],[1],['2','2'],['a']])assert.equal(hasUniqueEditIds(ids),false);});
+test('stable projections distinguish null, missing, and changed values',()=>{assert.equal(sameEditSnapshot({a:null},{a:null}),true);assert.equal(sameEditSnapshot({a:null},{}),false);assert.equal(sameEditSnapshot({active:false},{active:true}),false);assert.equal(sameEditSnapshot({items:['1','2']},{items:['2','1']}),false);});

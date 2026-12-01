@@ -1,0 +1,29 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import fixtures from "../mocks/fixtures.json";
+import { mapTransaction } from "../lib/firefly/mappers";
+import { changeTransaction } from "../lib/firefly/transactions-api";
+import { metadataBody } from "../lib/firefly/transactions-model";
+const api = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() }));
+vi.mock("../lib/firefly/client", () => ({ createFireflyClient: () => api }));
+const raw=fixtures.transactions[0];
+const sample=mapTransaction(raw);
+function returned(type: string, reconciled: boolean) {
+  return { ...raw, attributes: { ...raw.attributes, transactions: raw.attributes.transactions.map(s => ({...s,type,reconciled})) } };
+}
+beforeEach(()=>{vi.resetAllMocks();});
+describe("transaction read-only safeguards",()=>{
+  it.each([["withdrawal",true],["opening balance",false],["reconciliation",false],["liability credit",false],["liability debit",false]] as const)("blocks fresh %s (reconciled %s) before any write",async(type,reconciled)=>{
+    api.GET.mockResolvedValue({data:{data:returned(type,reconciled)},response:new Response(null,{status:200})});
+    for(const action of [{kind:"delete"},{kind:"tag",tag:"keep"},{kind:"category",categoryId:"1"}] as const)await expect(changeTransaction(raw.id,action)).rejects.toThrow(/read-only/);
+    expect(api.GET).toHaveBeenCalledTimes(3);expect(api.PUT).not.toHaveBeenCalled();expect(api.DELETE).not.toHaveBeenCalled();
+  });
+  it("does not block ordinary deletion",async()=>{
+    api.GET.mockResolvedValue({data:{data:returned("withdrawal",false)},response:new Response(null,{status:200})});
+    api.DELETE.mockResolvedValue({response:new Response(null,{status:204})});
+    await changeTransaction(raw.id,{kind:"delete"});expect(api.DELETE).toHaveBeenCalledTimes(1);
+  });
+  it("does not build metadata mutations for a group with a reconciled sibling",()=>{
+    const g={...sample,title:"Group",splits:[sample.splits[0],{...sample.splits[0],journalId:"999",reconciled:true}]};
+    expect(()=>metadataBody(g,{kind:"category",categoryId:"1",journalId:sample.splits[0].journalId!})).toThrow(/Reconciled/);
+  });
+});

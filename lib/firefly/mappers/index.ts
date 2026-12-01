@@ -1,3 +1,4 @@
+import { referenceFields, type TransactionReferences } from "../transaction-references";
 import { decimalString, nullableDecimal } from "../../money/value";
 import { array, fields, optionalArray, optionalBool, optionalInteger, optionalText, record, resource, text } from "./read";
 export { mapPage, mapSingle } from "./read";
@@ -44,6 +45,7 @@ export function mapTransactionSplit(raw: unknown) {
     category: { id: optionalText(a.category_id), name: optionalText(a.category_name) },
     budget: { id: optionalText(a.budget_id), name: optionalText(a.budget_name) },
     subscription: { id: optionalText(a.subscription_id ?? a.bill_id), name: optionalText(a.subscription_name ?? a.bill_name) },
+    references: Object.fromEntries(referenceFields.map(key => [key, optionalText(a[key])])) as TransactionReferences,
     tags: optionalArray(a.tags, item => text(item)) ?? [], notes: optionalText(a.notes), reconciled: optionalBool(a.reconciled),
     sourceBalanceAfter: nullableDecimal(a.source_balance_after), destinationBalanceAfter: nullableDecimal(a.destination_balance_after),
   };

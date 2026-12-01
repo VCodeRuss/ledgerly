@@ -4,15 +4,15 @@ Maintainer notes. Work in the cloned repository, not a directory holding live co
 
 ## Publish a version
 
-Update the app version in `package.json` and the matching root entries in `package-lock.json`, update the changelog and README, and commit the reviewed changes. The Docker workflow only runs on stable `vMAJOR.MINOR.PATCH` tags that match the app version. For the first image release, finish the image-install README before pushing the tag.
+Update the app version in `package.json` and the matching root entries in `package-lock.json`, refresh the dependency inventory from that lockfile, update the changelog and README, and commit the reviewed changes. For v1.2.0, run `node scripts/prepare-release-1.2.0.mjs` from the repository root; it preserves resolved dependency entries. Complete the release checklist before pushing. The Docker workflow only runs on stable `vMAJOR.MINOR.PATCH` tags that match the app version. For the first image release, finish the image-install README before pushing the tag.
 
 ```powershell
 git push origin main
-git tag -a v1.0.1 -m "Ledgerly v1.0.1"
-git push origin v1.0.1
+git tag -a v1.2.0 -m "Ledgerly v1.2.0"
+git push origin v1.2.0
 ```
 
-Watch [Actions](https://github.com/VCodeRuss/ledgerly/actions). The workflow builds AMD64 and ARM64 from the tagged source and publishes `ghcr.io/vcoderuss/ledgerly:1.0.1`, `:1.0`, and `:latest` with the repository's automatic `GITHUB_TOKEN`. Use versioned tags for installations; publish newer stable releases in order so `latest` stays current. Do not move a released version tag; use a new patch version for fixes.
+Watch [Actions](https://github.com/VCodeRuss/ledgerly/actions). The workflow builds AMD64 and ARM64 from the tagged source and publishes `ghcr.io/vcoderuss/ledgerly:1.2.0`, `:1.2`, and `:latest` with the repository's automatic `GITHUB_TOKEN`. Use versioned tags for installations; publish newer stable releases in order so `latest` stays current. Do not move a released version tag; use a new patch version for fixes.
 
 ## First package setup
 
@@ -22,8 +22,8 @@ After the workflow succeeds and the package is public:
 
 ```powershell
 docker logout ghcr.io
-docker pull ghcr.io/vcoderuss/ledgerly:1.0.1
-docker buildx imagetools inspect ghcr.io/vcoderuss/ledgerly:1.0.1
+docker pull ghcr.io/vcoderuss/ledgerly:1.2.0
+docker buildx imagetools inspect ghcr.io/vcoderuss/ledgerly:1.2.0
 ```
 
 The manifest should contain `linux/amd64` and `linux/arm64` (it may also contain attestation manifests). Follow the README from an empty directory to test connection and restart against a disposable Firefly III installation. Create a GitHub Release for the same tag with the changelog entry once the installation works.

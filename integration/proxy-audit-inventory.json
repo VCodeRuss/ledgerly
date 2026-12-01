@@ -770,7 +770,9 @@
     "method": "GET",
     "template": "/v1/link-types",
     "path": "/v1/link-types",
-    "callers": []
+    "callers": [
+      "lib/firefly/transaction-links-api.ts"
+    ]
   },
   {
     "method": "POST",
@@ -806,13 +808,17 @@
     "method": "POST",
     "template": "/v1/transaction-links",
     "path": "/v1/transaction-links",
-    "callers": []
+    "callers": [
+      "lib/firefly/transaction-links-api.ts"
+    ]
   },
   {
     "method": "GET",
     "template": "/v1/transaction-links/{id}",
     "path": "/v1/transaction-links/123",
-    "callers": []
+    "callers": [
+      "lib/firefly/transaction-links-api.ts"
+    ]
   },
   {
     "method": "PUT",
@@ -824,7 +830,9 @@
     "method": "DELETE",
     "template": "/v1/transaction-links/{id}",
     "path": "/v1/transaction-links/123",
-    "callers": []
+    "callers": [
+      "lib/firefly/transaction-links-api.ts"
+    ]
   },
   {
     "method": "GET",
@@ -866,7 +874,9 @@
     "method": "GET",
     "template": "/v1/piggy-banks/{id}/events",
     "path": "/v1/piggy-banks/123/events",
-    "callers": []
+    "callers": [
+      "lib/firefly/goal-transfer-api.ts"
+    ]
   },
   {
     "method": "GET",
@@ -1321,7 +1331,9 @@
     "method": "GET",
     "template": "/v1/transaction-journals/{id}/links",
     "path": "/v1/transaction-journals/123/links",
-    "callers": []
+    "callers": [
+      "lib/firefly/transaction-links-api.ts"
+    ]
   },
   {
     "method": "GET",
@@ -1345,7 +1357,9 @@
     "method": "GET",
     "template": "/v1/transactions/{id}/piggy-bank-events",
     "path": "/v1/transactions/123/piggy-bank-events",
-    "callers": []
+    "callers": [
+      "lib/firefly/goal-transfer-api.ts"
+    ]
   },
   {
     "method": "GET",

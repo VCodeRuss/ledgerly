@@ -1,3 +1,4 @@
+import { requireCompletePages, findPageItem } from "./pagination";
 import { createFireflyClient } from "./client";
 import type { components } from "./generated/schema";
 import { mapAccount, mapCurrency, mapPage, mapSingle, mapTransaction, type Account } from "./mappers";
@@ -42,25 +43,19 @@ export async function loadActivity(id: string, page: number, signal?: AbortSigna
   return mapPage(result(data, error, response), mapTransaction);
 }
 export async function loadCurrencies(signal?: AbortSignal) {
-  const all = [];
-  for (let page = 1; ; page++) {
-    const { data, error, response } = await createFireflyClient().GET("/v1/currencies", { params: { query: { page, limit: 50 } }, signal });
-    const mapped = mapPage(result(data, error, response), mapCurrency);
-    all.push(...mapped.items);
-    if (!nextPage(mapped)) break;
-  }
+  const client = createFireflyClient();
+  const all = await requireCompletePages(async (page, signal) => {
+    const { data, error, response } = await client.GET("/v1/currencies", { params: { query: { page, limit: 50 } }, signal });
+    return mapPage(result(data, error, response), mapCurrency);
+  }, { signal });
   return all.filter(c => c.enabled === true);
 }
 export async function loadHistory(account: Account, days: string[], signal?: AbortSignal): Promise<HistoryPoint[]> {
   // Fetch dated snapshots serially; never reconstruct a balance from transactions.
   const out: HistoryPoint[] = [];
   for (const date of days) {
-    for (let page = 1; ; page++) {
-      const mapped = await loadAccounts(page, signal, date);
-      const match = mapped.items.find(a => a.id === account.id && accountGroup(a.type) === accountGroup(account.type));
-      if (match) { if (match.currentBalance !== null && match.currency.code === account.currency.code) out.push({ date, value: match.currentBalance }); break; }
-      if (!nextPage(mapped)) break;
-    }
+    const match = await findPageItem((page, signal) => loadAccounts(page, signal, date), a => a.id === account.id && accountGroup(a.type) === accountGroup(account.type), { signal });
+    if (match && match.currentBalance !== null && match.currency.code === account.currency.code) out.push({ date, value: match.currentBalance });
   }
   return out;
 }

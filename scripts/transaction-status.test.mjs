@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const load=async(name,replace=x=>x)=>{
+ const source=replace(readFileSync(new URL(`../lib/firefly/${name}.ts`,import.meta.url),'utf8'));
+ const result=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+ assert.equal(result.diagnostics.length,0);
+ return `data:text/javascript;base64,${Buffer.from(result.outputText).toString('base64')}`;
+};
+const ids=await load('edit-preservation');
+const {groupMutationRestriction,transactionTypeLabel,liabilityMovement}=await import(await load('transaction-status',s=>s.replace('"./edit-preservation"',JSON.stringify(ids))));
+const split={journalId:'1',type:'withdrawal',reconciled:false,sourceType:'asset',destinationType:'expense'};
+const group=(...splits)=>({id:'42',splits});
+test('ordinary groups remain editable with explicit false or an absent marker',()=>{for(const type of ['withdrawal','deposit','transfer'])for(const reconciled of [false,null])assert.equal(groupMutationRestriction(group({...split,type,reconciled})),null);});
+test('reconciled split protects every split in its group',()=>{assert.match(groupMutationRestriction(group(split,{...split,journalId:'2',reconciled:true})),/Reconciled/);});
+test('all special and unknown types are read-only, even in mixed groups',()=>{for(const type of ['opening balance','opening_balance','reconciliation','liability credit','liability debit','future-type'])assert.match(groupMutationRestriction(group(split,{...split,journalId:'2',type})),/Special/);});
+test('special aliases display understandable labels without granting write eligibility',()=>{assert.equal(transactionTypeLabel('opening balance'),'Opening balance');assert.equal(transactionTypeLabel('opening_balance'),'Opening balance');assert.equal(transactionTypeLabel('reconciliation'),'Reconciliation');assert.equal(transactionTypeLabel('liability-credit'),'Liability credit');assert.equal(transactionTypeLabel('liability debit'),'Liability debit');assert.equal(transactionTypeLabel('unknown'),'Other accounting entry');});
+test('pending groups and ambiguous identities cannot mutate',()=>{assert.match(groupMutationRestriction({...group(split),id:'pending-x'}),/still being saved/);for(const splits of [[],[split,split],[{...split,journalId:null}]])assert.match(groupMutationRestriction(group(...splits)),/identities/);});
+test('ordinary liability movement identification recognizes both endpoints and backend aliases',()=>{for(const type of ['Liabilities','debt','loan','mortgage','liability']){assert.equal(liabilityMovement({...split,sourceType:type}),true);assert.equal(liabilityMovement({...split,destinationType:type}),true);}assert.equal(liabilityMovement(split),false);});

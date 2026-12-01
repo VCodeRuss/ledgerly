@@ -11,7 +11,7 @@ Ledgerly’s original code is licensed under `AGPL-3.0-only`. See [LICENSE](LICE
 
 ## Direct dependencies and source assets
 
-The machine-readable [lockfile inventory](docs/dependency-license-inventory.csv) lists all 767 package entries (including build, optional and transitive dependencies), exact versions, declared licenses and dev/optional flags. These are metadata, not audited license texts or a map of actual runtime redistribution. The root app lockfile is unchanged. Key entries from it:
+The machine-readable [lockfile inventory](docs/dependency-license-inventory.csv) lists the root lockfile package entries (including build, optional and transitive dependencies), exact versions, declared licenses and dev/optional flags. These are metadata, not audited license texts or a map of actual runtime redistribution. Regenerate this inventory from the actual root lockfile when preparing a release. Key dependency families:
 
 | Material | Declared / upstream license | Review action |
 |---|---|---|

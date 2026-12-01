@@ -37,7 +37,7 @@ describe("Rule trigger transport", () => {
     const send = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 204 }));
     try {
       for (const [method, route] of [["GET", ["rules", "7", "test"]], ["DELETE", ["rules", "7"]]] as const) {
-        await forward(new Request(`http://127.0.0.1:3001/api/ff/${route.join("/")}${range}`, { method }), [...route], auth);
+        await forward(new Request(`http://127.0.0.1:3001/api/ff/${route.join("/")}${method === "GET" ? range : ""}`, { method }), [...route], auth);
       }
       expect(send).toHaveBeenCalledTimes(2);
       for (const [, init] of send.mock.calls) {

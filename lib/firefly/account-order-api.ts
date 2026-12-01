@@ -1,16 +1,12 @@
+import { requireCompletePages } from "./pagination";
 import { createFireflyClient } from "./client";
-import { AccountApiError, loadAccount, loadAccounts, nextPage } from "./accounts-api";
+import { AccountApiError, loadAccount, loadAccounts } from "./accounts-api";
 import { accountOrderOptions, canOrderAccount, updateAccountBody } from "./accounts-model";
 import type { Account } from "./mappers";
 import type { components } from "./generated/schema";
 
 export async function loadOrderOptions(account: Account, signal?: AbortSignal) {
-  const items: Account[] = [];
-  for (let page = 1; ; page++) {
-    const result = await loadAccounts(page, signal, undefined, true);
-    items.push(...result.items);
-    if (!nextPage(result)) break;
-  }
+  const items = await requireCompletePages((page, signal) => loadAccounts(page, signal, undefined, true), { signal });
   return accountOrderOptions(account, items);
 }
 

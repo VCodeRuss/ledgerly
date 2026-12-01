@@ -1,23 +1,17 @@
 import { compareDecimal, decimalString } from "../money/decimal";
 import type { SubscriptionDetail } from "./mappers/subscriptions";
 import type { DateRange } from "./budgets-model";
+import { validDay, shiftDay } from "./calendar-date";
+export { validDay } from "./calendar-date";
 
 export const frequencies = ["weekly", "monthly", "quarterly", "half-year", "yearly"] as const;
 export type Frequency = typeof frequencies[number];
 export const frequencyLabels: Record<Frequency, string> = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", "half-year": "Every six months", yearly: "Yearly" };
 export type SubscriptionForm = { name: string; minimum: string; maximum: string; currency: string; date: string; frequency: string; skip: string; active: boolean; notes: string };
 export type FormErrors = Partial<Record<keyof SubscriptionForm, string>>;
-export function validDay(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
-}
-function shift(day: string, offset: number) {
-  const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0,10);
-}
 export function subscriptionRange(today: string): DateRange {
   if (!validDay(today)) throw new Error("Invalid current date.");
-  return { start: shift(today,-90), end: shift(today,30) };
+  return { start: shiftDay(today,-90), end: shiftDay(today,30) };
 }
 export function scheduleLabel(frequency: string | null, skip: number | null) {
   if (!frequency || !frequencies.includes(frequency as Frequency)) return "Schedule unavailable";
@@ -64,6 +58,7 @@ export function subscriptionBody(form: SubscriptionForm, existing?: Subscription
 }
 /** v6.7.8's update service disables a currency when that field is supplied. Omit it entirely. */
 export function subscriptionUpdateBody(form: SubscriptionForm, existing: SubscriptionDetail) {
+  if (existing.active === null) throw new Error("The subscription status is unavailable. Refresh it before saving.");
   const body = subscriptionBody(form,existing);
   const {name,amount_min,amount_max,date,repeat_freq,skip,active,notes} = body;
   return {name,amount_min,amount_max,date,repeat_freq,skip,active,notes};
@@ -71,4 +66,9 @@ export function subscriptionUpdateBody(form: SubscriptionForm, existing: Subscri
 export function initialSubscription(today: string, currency: string, existing?: SubscriptionDetail): SubscriptionForm {
   return existing ? {name:existing.name,minimum:existing.minimumAmount,maximum:existing.maximumAmount,currency:existing.currency.code??"",date:existing.date.slice(0,10),frequency:existing.repeatFrequency??"",skip:existing.skip===null?"":String(existing.skip),active:existing.active===true,notes:existing.notes??""}
     : {name:"",minimum:"",maximum:"",currency,date:today,frequency:"monthly",skip:"0",active:true,notes:""};
+}
+
+/** Compare persisted fields, not date-range-dependent payment forecasts. */
+export function subscriptionEditSnapshot(b: SubscriptionDetail) {
+  return {id:b.id,name:b.name,currency:b.currency.code,minimum:b.minimumAmount,maximum:b.maximumAmount,date:b.date,frequency:b.repeatFrequency,skip:b.skip,active:b.active,notes:b.notes,endDate:b.endDate,renewalDate:b.renewalDate};
 }

@@ -14,7 +14,7 @@ function load(file){
   const mod={exports:{}};
   const local=createRequire(file);
   // Only resolve actual source files/JSON; no replacement policy or mocked authorization.
-  new Function('require','module','exports',js)(name=>name==='./currency-management-model'?load(resolve(dirname(file),'currency-management-model.ts')):local(name),mod,mod.exports);
+  new Function('require','module','exports',js)(name=>name.startsWith('./')?load(resolve(dirname(file),name+'.ts')):local(name),mod,mod.exports);
   return mod.exports;
 }
 const {allowedOperation,normalizedPath}=load(resolve(root,'lib/firefly/proxy.ts'));

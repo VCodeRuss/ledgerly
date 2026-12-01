@@ -1,10 +1,12 @@
+import { requireCompletePages } from "./pagination";
 import { createFireflyClient } from "./client";
-import { AccountApiError, nextPage } from "./accounts-api";
+import { AccountApiError } from "./accounts-api";
 import { loadBudgets, loadBudgetLimits } from "./budgets-api";
 import type { DateRange } from "./budgets-model";
 import { mapSummary, mapCategoryInsight } from "./mappers/dashboard";
-import { mapPage, mapSubscription, mapSavingsGoal, mapTransaction, type Subscription, type SavingsGoal } from "./mappers";
-import { shiftDay, snapshotDays, summaryEntry } from "./dashboard-model";
+import { mapPage, mapSubscription, mapSavingsGoal, mapTransaction } from "./mappers";
+import { snapshotDays, summaryEntry } from "./dashboard-model";
+import { billQueryRange, closingBalanceRange } from "./calendar-date";
 function checked(data: unknown, error: unknown, response: Response) {
   if (!response.ok || data === undefined) throw new AccountApiError(response.status,error);
   return data;
@@ -18,7 +20,7 @@ export async function loadNetWorthHistory(range: DateRange, code: string, last: 
   // The hero already represents the final snapshot. Do not duplicate that request.
   for (const date of snapshotDays(range)) {
     if (date===range.end) {results.push({date,value:last});continue;}
-    const rows=await loadSummary({start:shiftDay(date,-1),end:date},signal);
+    const rows=await loadSummary(closingBalanceRange(date),signal);
     results.push({date,value:summaryEntry(rows,code,"net-worth")?.value??null});
   }
   return results;
@@ -34,20 +36,19 @@ export async function loadDashboardBudgets(range: DateRange, signal?: AbortSigna
   return {total:budgets.length, items:await Promise.all(budgets.slice(0,4).map(async budget=>({budget,limits:await loadBudgetLimits(budget.id,range,signal)})))};
 }
 export async function loadDashboardBills(range: DateRange, signal?: AbortSignal) {
-  const client=createFireflyClient(), rows:Subscription[]=[];
-  for(let page=1;;page++){
+  range = billQueryRange(range);
+  const client=createFireflyClient();
+  return requireCompletePages(async (page, signal) => {
     const r=await client.GET("/v1/bills",{params:{query:{page,limit:50,...range}},signal});
-    const result=mapPage(checked(r.data,r.error,r.response),mapSubscription);rows.push(...result.items);
-    if(!nextPage(result))return rows;
-  }
+    return mapPage(checked(r.data,r.error,r.response),mapSubscription);
+  }, { signal });
 }
 export async function loadDashboardGoals(signal?: AbortSignal) {
-  const client=createFireflyClient(),rows:SavingsGoal[]=[];
-  for(let page=1;;page++){
+  const client=createFireflyClient();
+  return requireCompletePages(async (page, signal) => {
     const r=await client.GET("/v1/piggy-banks",{params:{query:{page,limit:50}},signal});
-    const result=mapPage(checked(r.data,r.error,r.response),mapSavingsGoal);rows.push(...result.items);
-    if(!nextPage(result))return rows;
-  }
+    return mapPage(checked(r.data,r.error,r.response),mapSavingsGoal);
+  }, { signal });
 }
 export async function loadRecent(range: DateRange,signal?:AbortSignal) {
   const r=await createFireflyClient().GET("/v1/transactions",{params:{query:{page:1,limit:10,...range}},signal});

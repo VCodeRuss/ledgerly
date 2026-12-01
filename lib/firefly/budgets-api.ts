@@ -1,7 +1,7 @@
+import { requireCompletePages, requireCompleteSinglePage } from "./pagination";
 import { createFireflyClient } from "./client";
-import { AccountApiError, nextPage } from "./accounts-api";
-import { mapBudget, mapBudgetLimit, mapPage, type Budget, type BudgetLimit } from "./mappers";
-import { array, record } from "./mappers/read";
+import { AccountApiError } from "./accounts-api";
+import { mapBudget, mapBudgetLimit, mapPage, type BudgetLimit } from "./mappers";
 import { budgetBody, limitBody, overlaps, type DateRange, type LimitForm } from "./budgets-model";
 
 function checked(data: unknown, error: unknown, response: Response) {
@@ -10,18 +10,15 @@ function checked(data: unknown, error: unknown, response: Response) {
 }
 export async function loadBudgets(range: DateRange, signal?: AbortSignal) {
   const client = createFireflyClient();
-  const budgets: Budget[] = [];
-  for (let page = 1; ; page++) {
+  return requireCompletePages(async (page, signal) => {
     const r = await client.GET("/v1/budgets", { params: { query: { page, limit: 50, ...range } }, signal });
-    const mapped = mapPage(checked(r.data, r.error, r.response), mapBudget);
-    budgets.push(...mapped.items);
-    if (!nextPage(mapped)) return budgets;
-  }
+    return mapPage(checked(r.data, r.error, r.response), mapBudget);
+  }, { signal });
 }
 export async function loadBudgetLimits(id: string, range: DateRange, signal?: AbortSignal): Promise<BudgetLimit[]> {
   const r = await createFireflyClient().GET("/v1/budgets/{id}/limits", { params: { path: { id }, query: range }, signal });
-  // This operation has no pagination parameters. The server returns all applicable limits.
-  return array(record(checked(r.data, r.error, r.response)).data).map(mapBudgetLimit).filter(limit => overlaps(limit, range)).sort((a,b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  // No documented paging parameters; reject a partial response instead of silently exporting it.
+  return requireCompleteSinglePage(mapPage(checked(r.data, r.error, r.response), mapBudgetLimit)).filter(limit => overlaps(limit, range)).sort((a,b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
 }
 export async function saveBudget(name: string, active: boolean, id?: string) {
   const client = createFireflyClient(), body = budgetBody(name, active);

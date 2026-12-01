@@ -9,6 +9,12 @@ const fixture=(name:string,code:string,value:string)=>({id:name,name,currency_co
 describe("T2.4 reports",()=>{
   it("uses date presets through today",()=>{expect(reportRange("This month",new Date(2026,10,28,12))).toEqual(range);expect(reportRange("This year",new Date(2026,10,28,12)).start).toBe("2026-01-01");});
   it("rejects inverted, nonexistent and future dates",()=>{expect(()=>validateRange({start:"2026-02-30",end:today},today)).toThrow();expect(()=>validateRange({start:today,end:range.start},today)).toThrow();expect(()=>validateRange({...range,end:"2026-11-29"},today)).toThrow();expect(validateRange({start:today,end:today},today)).toEqual({start:today,end:today});});
+  it("retains an exact single-day selection in report CSV",()=>{
+    const selected=validateRange({start:"2025-12-31",end:"2025-12-31"},today);
+    const csv=reportCsv(cashflowReport([{code:"USD",value:"12.34"}],[],"USD"),selected,"USD");
+    expect(csv).toContain('"2025-12-31","2025-12-31","USD"');
+    expect(csv).not.toContain("2026-01-01");
+  });
   it("sorts spending and excludes other currencies",()=>{const r=categoryReport(mapCategoryInsight([fixture("Food","USD","-2.10"),fixture("Other","EUR","-500"),fixture("Bills","USD","-100")]),"USD");expect(r.rows.map(x=>[x.label,x.values[0]])).toEqual([["Bills","100"],["Food","2.1"]]);});
   it("retains the sign of net refunds",()=>{expect(categoryReport(mapCategoryInsight([fixture("Refund","USD","1.23")]),"USD").rows[0].values).toEqual(["-1.23"]);});
   it("compares server income and spending and treats absent direction as zero",()=>{expect(cashflowReport([{code:"USD",value:"50.00"}],[{code:"EUR",value:"-12"}],"USD").rows[0].values).toEqual(["50.00","0"]);expect(cashflowReport([],[],"USD").rows).toEqual([]);});

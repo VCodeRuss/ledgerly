@@ -13,13 +13,7 @@ export type ReportPreset = typeof reportPresets[number];
 export type ReportRow = { key: string; label: string; detail: string; values: (string | null)[]; status?: string };
 export type ReportData = { series: string[]; rows: ReportRow[] };
 export function reportRange(preset: Exclude<ReportPreset,"Custom">, now: Date) { return dashboardRange(preset, now); }
-export function validateRange(range: DateRange, today: string) {
-  const valid = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day;
-  if (!valid(range.start) || !valid(range.end)) throw new Error("Choose valid start and end dates.");
-  if (range.start > range.end) throw new Error("Start date must not be after end date.");
-  if (range.start < "1970-01-04" || range.end > today || range.end > "2038-01-16") throw new Error("Choose dates between January 4, 1970 and today, within Firefly III’s supported range.");
-  return range;
-}
+export { exactReportRange as validateRange } from "./calendar-date";
 export function categoryReport(rows: CategoryInsight[], code: string): ReportData {
   return { series:["Spending"], rows:rows.filter(r=>r.code===code).map(r=>({key:r.id,label:r.name,detail:"",values:[negateDecimal(r.value)]})).sort((a,b)=>compareDecimal(absoluteDecimal(b.values[0]),absoluteDecimal(a.values[0]))) };
 }

@@ -1,20 +1,17 @@
+import { requireCompletePages, findPageItem } from "./pagination";
 import { createFireflyClient } from "./client";
 import { loadGoals } from "./goals-api";
-import { AccountApiError, nextPage } from "./accounts-api";
+import { AccountApiError } from "./accounts-api";
 import { mapCurrency, mapPage, type Currency } from "./mappers";
 import { currencyState, validateCurrencyChange, currencyChangeApplied, definitionBody, validateDefinitionDeletion, type CurrencyDefinitionChange, type CurrencyChange } from "./currency-management-model";
 
 export async function loadCurrencySettings(signal?: AbortSignal): Promise<Currency[]> {
   const client = createFireflyClient();
-  const all: Currency[] = [];
-  for (let page = 1; ; page++) {
+  const all = await requireCompletePages(async (page, signal) => {
     const r = await client.GET("/v1/currencies", { params: { query: { page, limit: 50 } }, signal });
     if (!r.response.ok || r.data === undefined) throw new AccountApiError(r.response.status, r.error);
-    const mapped = mapPage(r.data, mapCurrency);
-    all.push(...mapped.items);
-    if (!nextPage(mapped)) break;
-    if (mapped.pagination.currentPage !== page || page >= 100) throw new Error("Currency pagination is inconsistent.");
-  }
+    return mapPage(r.data, mapCurrency);
+  }, { signal, maxPages:100, maxItems:5000 });
   currencyState(all);
   return all.sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -46,12 +43,8 @@ export async function saveCurrencyDefinition(change: CurrencyDefinitionChange): 
     const target = validateDefinitionDeletion(before, change);
     // The backend owns global in-use checks. Also check goals visible to this administration,
     // because the v6.7.8 currency repository does not explicitly check them.
-    for (let page = 1; ; page++) {
-      const goals = await loadGoals(page);
-      if (goals.items.some(goal => !goal.currency.code || goal.currency.code === target.code)) throw new Error("A savings goal uses this currency or its currency could not be verified. Deletion blocked.");
-      if (!nextPage(goals)) break;
-      if (goals.pagination.currentPage !== page || page >= 100) throw new Error("Could not verify savings goal usage.");
-    }
+    const blockingGoal = await findPageItem(loadGoals, goal => !goal.currency.code || goal.currency.code === target.code, { maxPages:100, maxItems:5000 });
+    if (blockingGoal) throw new Error("A savings goal uses this currency or its currency could not be verified. Deletion blocked.");
     validateDefinitionDeletion(await loadCurrencySettings(), change);
     const r = await client.DELETE("/v1/currencies/{code}", { params: { path: { code: target.code } } });
     if (!r.response.ok) throw new AccountApiError(r.response.status, r.error);

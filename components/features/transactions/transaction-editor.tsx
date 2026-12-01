@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Toast, useToast } from "@/components/ui/toast";
 
 const TransactionEditorDialog = lazy(() => import("./transaction-editor-dialog"));
-type EditorTarget = { id: string | null };
-const EditorContext = createContext<{openNew:()=>void;openEdit:(id:string)=>void}|null>(null);
+type EditorTarget = { id: string | null; clone?: string };
+const EditorContext = createContext<{openNew:()=>void;openEdit:(id:string)=>void;openClone:(id:string)=>void}|null>(null);
 export function useTransactionEditor(){const ctx=useContext(EditorContext);if(!ctx)throw new Error("Transaction editor provider is missing");return ctx;}
 
 function EditorLoading({close}:{close:()=>void}){
@@ -23,7 +23,7 @@ export function TransactionEditorProvider({children,demo}:{children:ReactNode;de
   const [target,setTarget]=useState<EditorTarget|null>(null);
   const {message,dismiss,show}=useToast();
   const close=useCallback(()=>setTarget(null),[]);
-  const actions=useMemo(()=>({openNew:()=>setTarget({id:null}),openEdit:(id:string)=>setTarget({id})}),[]);
+  const actions=useMemo(()=>({openNew:()=>setTarget({id:null}),openEdit:(id:string)=>setTarget({id}),openClone:(id:string)=>setTarget({id,clone:crypto.randomUUID()})}),[]);
   const notify=useCallback((title:string,description?:string,warning?:boolean)=>show({title,description,tone:warning?"error":"success"}),[show]);
   return <EditorContext.Provider value={actions}>
     {children}

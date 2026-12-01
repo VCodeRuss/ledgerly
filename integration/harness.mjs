@@ -8,6 +8,12 @@ import { BASE, PORT, apiClient, verifyIdentity, seed, check } from './seed.mjs';
 import { probeAssetContract } from './asset-contract.mjs';
 import { probeLiabilityContract } from './liability-contract.mjs';
 import { probeAudit, rawAuditClient } from './audit-contract.mjs';
+import { probeTransactionReferences } from './transaction-references-contract.mjs';
+import { probeBulkTransactions } from './bulk-transactions-contract.mjs';
+import { probeTransactionSearch } from './transaction-search-contract.mjs';
+import { probeTransactionLinks } from './transaction-links-contract.mjs';
+import { probeForeignAmounts } from './foreign-amounts-contract.mjs';
+import { probeEditPreservation } from './edit-preservation-contract.mjs';
 import { probeStatusOrder } from './status-order-contract.mjs';
 import { runAccountBrowser, verifyBrowserFixture, verifyCounterpartyFixture } from './browser-accounts.mjs';
 
@@ -105,11 +111,11 @@ function tokenPrompt() {
   });
 }
 async function main(){
-  if(!['up','check','retry','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract','down'].includes(command)||(command==='browser-readback'?process.argv.length!==4||!/^[a-f0-9]{12}$/.test(process.argv[3]):!dateProbe&&process.argv.length!==3)){console.log('Usage: node integration/harness.mjs up | check | retry | asset-fields | liability-fields | status-order | browser-accounts [--date-probe] | browser-readback <run-id> | audit-contract | down');process.exitCode=2;return;}
+  if(!['up','check','retry','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract','balance-definitions','transaction-references','foreign-amounts','transaction-links','transaction-search','bulk-transactions','edit-preservation','down'].includes(command)||(command==='browser-readback'?process.argv.length!==4||!/^[a-f0-9]{12}$/.test(process.argv[3]):!dateProbe&&process.argv.length!==3)){console.log('Usage: node integration/harness.mjs up | check | retry | asset-fields | liability-fields | status-order | browser-accounts [--date-probe] | browser-readback <run-id> | audit-contract | balance-definitions | transaction-references | foreign-amounts | transaction-links | transaction-search | bulk-transactions | edit-preservation | down');process.exitCode=2;return;}
   if(createHash('sha256').update(readFileSync(compose,'utf8').replace(/\r\n/g,'\n')).digest('hex')!==expectedComposeHash)throw new Error('Harness Compose file changed; refusing to run');
   let s=load();
   if(!s&&command==='down'){console.log('No recorded test run; nothing removed.');return;}
-  if(!s&&['check','retry','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract'].includes(command))throw new Error('No test run; start with up');
+  if(!s&&['check','retry','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract','balance-definitions','transaction-references','foreign-amounts','transaction-links','transaction-search','bulk-transactions','edit-preservation'].includes(command))throw new Error('No test run; start with up');
   const context=localContext();
   if(s&&(s.context!==context.context||s.host!==context.host))throw new Error('Docker context changed; refusing operation');
   if(!s){const id=hex(8);s={id,project:`ledgerly-parity-test-${id}`,email:`parity-${id}@example.com`,...context,appKey:'base64:'+randomBytes(32).toString('base64'),dbPassword:hex(24),rootPassword:hex(24),phase:'new'};mkdirSync(local,{recursive:true});writeFileSync(emptyEnv,'',{mode:0o600});save(s);}
@@ -124,9 +130,9 @@ async function main(){
     unlinkSync(statePath);console.log('PASS: Only the recorded disposable project and its volumes were removed.');return;
   }
   if(command==='up'){if(s.phase==='seeding')throw new Error('Previous seed may be partial. Run down then up for a fresh disposable instance.');dockerCompose(s,['up','-d']);}
-  if(['check','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract'].includes(command)&&s.phase!=='seeded')throw new Error('Fixture not completed; use up or recreate after partial seed');
+  if(['check','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract','balance-definitions','transaction-references','foreign-amounts','transaction-links','transaction-search','bulk-transactions','edit-preservation'].includes(command)&&s.phase!=='seeded')throw new Error('Fixture not completed; use up or recreate after partial seed');
   if(command==='retry'&&s.phase!=='seeding')throw new Error('Retry is only for an interrupted seed before fixture records exist');
-  if(['check','retry','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract'].includes(command))ensureBackend(s);
+  if(['check','retry','asset-fields','liability-fields','status-order','browser-accounts','browser-readback','audit-contract','balance-definitions','transaction-references','foreign-amounts','transaction-links','transaction-search','bulk-transactions','edit-preservation'].includes(command))ensureBackend(s);
   await waitReady(s);
   console.log(`Open ${BASE} in a separate Chrome Incognito window.\nUse ONLY this synthetic account: ${s.email}`);
   if(s.phase==='new')console.log('Register this address with a new test password, skip onboarding balances (or use zero), then create a Personal Access Token under Profile > Remote access and tokens. Do not paste any personal or development token.');
@@ -134,21 +140,28 @@ async function main(){
   const token=await tokenPrompt();if(!token)throw new Error('No token supplied');
   ensureBackend(s);
   const api=apiClient(token);await verifyIdentity(api,s.email);
-  if(command==='audit-contract'){
+  if(command==='edit-preservation'){
     await check(api);
-    const nonce=hex(5), reportPath=join(local,`audit-contract-${nonce}.md`);
+    try { const count=await probeEditPreservation(api,rawAuditClient(token)); console.log(`PASS: ${count}/4 edit-preservation contract checks`); }
+    finally { ensureBackend(s); await verifyIdentity(api,s.email); await check(api); }
+    return;
+  }
+  if(command==='audit-contract'||command==='balance-definitions'||command==='transaction-references'||command==='foreign-amounts'||command==='transaction-links'||command==='transaction-search'||command==='bulk-transactions'){
+    await check(api);
+    const nonce=hex(5), reportPath=join(local,`${command}-${nonce}.md`);
     const secrets=[token,s.appKey,s.dbPassword,s.rootPassword].filter(Boolean);
     const redact=value=>secrets.reduce((out,secret)=>out.split(secret).join('[redacted]'),String(value));
-    writeFileSync(reportPath,'# Disposable Firefly 6.7.8 — Step 2 observations\n\nSynthetic test data only. Output includes selected API response fields, not credentials or headers.\n\n```text\n',{mode:0o600});
+    writeFileSync(reportPath,'# Disposable Firefly 6.7.8 — Contract observations\n\nSynthetic test data only. Output includes selected API response fields, not credentials or headers.\n\n```text\n',{mode:0o600});
     const log=value=>{const line=redact(value);console.log(line);appendFileSync(reportPath,line+'\n');};
     let result;
-    try { result=await probeAudit(api,rawAuditClient(token),{nonce,redact,log}); }
+    try { result=command==='bulk-transactions' ? await probeBulkTransactions(api,rawAuditClient(token),{nonce,log}) : command==='transaction-search' ? await probeTransactionSearch(api,rawAuditClient(token),{nonce,log}) : command==='transaction-links' ? await probeTransactionLinks(api,rawAuditClient(token,{allowLinkDeletion:true}),{nonce,log}) : command==='foreign-amounts' ? await probeForeignAmounts(api,rawAuditClient(token),{nonce,log}) : command==='transaction-references' ? await probeTransactionReferences(api,rawAuditClient(token),{nonce,log}) : await probeAudit(api,rawAuditClient(token),{nonce,redact,log,sections:command==='balance-definitions'?['I3','I4','I7']:null}); }
+    catch(error){ if(command==='bulk-transactions')log('INCOMPLETE bulk transaction probe: '+redact(String(error.message)).split(/\r?\n/)[0].slice(0,240)); if(command==='transaction-search')log('INCOMPLETE transaction search probe: '+redact(String(error.message)).split(/\r?\n/)[0].slice(0,240)); if(command==='transaction-links')log('INCOMPLETE transaction links probe; see local terminal for failure.'); if(command==='foreign-amounts')log('INCOMPLETE foreign amount probe; see local terminal for failure.'); if(command==='transaction-references')log('INCOMPLETE transaction reference probe; see local terminal for failure.'); throw error; }
     finally {
       try { ensureBackend(s); await verifyIdentity(api,s.email); await check(api); log('PASS: Original M0.3 fixture preserved after audit observations'); }
       catch(error){log('INCOMPLETE final fixture verification: '+redact(error.message));throw error;}
       finally { appendFileSync(reportPath,'```\n');console.log(`Audit report: ${reportPath}`); }
     }
-    if(!result||result.incomplete>0)process.exitCode=1;
+    if(!result||result.incomplete>0||result.mismatches>0)process.exitCode=1;
     return;
   }
   if(command==='browser-readback'){
@@ -200,4 +213,4 @@ async function main(){
   if(s.phase==='new'||command==='retry'){s.phase='seeding';save(s);await seed(api);}
   await check(api);s.phase='seeded';save(s);console.log('PASS: REAL FIREFLY HARNESS SMOKE CHECKS');
 }
-main().catch(e=>{console.error(command==='audit-contract'?'Audit stopped:':['browser-accounts','browser-readback'].includes(command)?'Account browser verification stopped:':command==='liability-fields'?'M1.2 stopped:':command==='status-order'?'M1.4 stopped:':command==='asset-fields'?'M1.1 stopped:':'M0.3 stopped:',e.message);process.exitCode=1;});
+main().catch(e=>{console.error(command==='edit-preservation'?'P3 stopped:':['audit-contract','balance-definitions','transaction-references','foreign-amounts','transaction-links','transaction-search','bulk-transactions'].includes(command)?'Audit stopped:':['browser-accounts','browser-readback'].includes(command)?'Account browser verification stopped:':command==='liability-fields'?'M1.2 stopped:':command==='status-order'?'M1.4 stopped:':command==='asset-fields'?'M1.1 stopped:':'M0.3 stopped:',e.message);process.exitCode=1;});

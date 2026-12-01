@@ -1,3 +1,33 @@
+# Ledgerly v1.2.0 release checklist
+
+## Candidate evidence
+
+- All seven foundation tasks and six M2 feature implementations delivered, with documented restrictions in `docs/`.
+- Disposable Firefly III 6.7.8: selected-group expense PUT returned 200, moved 2/2 journals, zero unexpected or unrelated changes, balance and original fixture preserved. Cross-page split fragments verified against group detail.
+- Prior browser run: 32/33; corrected bulk preview passed 1/1 in a targeted rerun. Final integrated run after the production pagination correction has not been supplied.
+- Production pagination fix: 26 isolated pagination tests and 289 combined isolated tests reported passed; full application integration remains a separate check.
+- Native UI parity walk, conversion-enabled semantics, fresh Lighthouse measurements and broader browser coverage remain outstanding. No claim of full parity or a new image scan.
+
+## Pre-publication gates (record actual outcomes locally)
+
+- [ ] Apply all M2 patches and final pagination fix; review exact working tree and dependency changes.
+- [ ] Synchronize root package and lockfile versions to 1.2.0 without changing dependency resolutions; refresh dependency-license inventory.
+- [ ] `node --test scripts/*.test.mjs integration/*.test.mjs` (use explicit file enumeration on shells without glob support).
+- [ ] `npm run check:parity` and `node integration/proxy-surface-audit.mjs`: 244 schema operations, 80 reviewed browser operations, zero mismatches.
+- [ ] `npm audit` and `npm audit --omit=dev`; verify the Windows cross-spawn advisory is resolved in the actual local lockfile.
+- [ ] `npm run --prefix e2e test`: 33 browser scenarios and all application check exit codes zero; disposable account regression per integration README.
+- [ ] Review privacy/secret scan, exact staged source, dependency notices and any release limitations. Do not commit private configuration, test reports or financial records.
+- [ ] Owner approves release and pushes reviewed commit and new stable tag (never move an existing release tag).
+- [ ] GHCR workflow succeeds; inspect both platform manifests, review image security and notices, test image-only install/restart with disposable backend.
+- [ ] Publish matching GitHub release notes; update personal Ledgerly only after image verification.
+
+## Historical v1.0 checklist
+
+The following is retained as historical evidence, not the current release gate.
+
+<details>
+<summary>Original v1.0 publication checklist</summary>
+
 # Ledgerly v1.0 — T4B.2 publication gate
 
 **Status: HOLD — 1.0.0 source release prepared; publication not authorized.** Scope: SPEC.md revision 1.3, Sections 10–11; Phase 4B Release Pack. No new features. Evidence below is dated 28 November 2026 unless updated. “Reported” means owner evidence or earlier handoff, not an independent repeat of the test. Only use the disposable Firefly III instance for live acceptance.
@@ -90,3 +120,5 @@ The owner confirmed the working directory is not a Git repository; no local Git 
 - Live stock Firefly III production login, data persistence, clean Docker setup, security headers/cookies, native recurrence, financial correctness and remaining UI checks: not independently confirmed in this conversation. Reuse actual previous owner results; list unrun items explicitly. Only the mobile performance exception (77 vs 90) has been accepted.
 - Licensing: owner approved AGPL-3.0-only; root license and source attribution are included. The source candidate does not contain installed dependencies, fonts as standalone binaries, compiled bundles, browser binaries or Docker images. Review the actual included source notices and rights, exact vendored upstream schema and generated artifacts; review dependency licenses for any later redistributed runtime assets separately. The direct upstream schema download was blocked by DNS in the authoring environment. See [publishing procedure](PUBLISHING.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
 - Version-only package changes verified with unchanged dependency resolution. Final candidate local lockfile, final scan, owner acceptance and explicit publication approval are outstanding. No public repository, release, or image has been created by this preparation.
+
+</details>

@@ -1,6 +1,6 @@
 {
   "name": "ledgerly",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "engines": {
@@ -16,7 +16,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "api:generate": "node scripts/generate-api.mjs",
     "check:copy": "node scripts/check-user-copy.mjs",
-    "prebuild": "node scripts/check-user-copy.mjs"
+    "prebuild": "node scripts/check-user-copy.mjs",
+    "check:parity": "node scripts/check-parity.mjs",
+    "test:parity": "node --test scripts/parity-core.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",

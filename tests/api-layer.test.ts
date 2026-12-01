@@ -90,15 +90,23 @@ describe("T0.3 API layer", () => {
     expect(allowedOperation(["about"], "DELETE")).toBe(false);
   });
   it("forwards validation error status and body without forwarding cookies", async () => {
-    const payload = '{"message":"Invalid amount","errors":{"transactions.0.amount":["Required"]}}';
+    // Valid at Ledgerly's proxy boundary, but Firefly can reject a missing account.
+    const body = JSON.stringify({
+      transactions: [{ type: "withdrawal", date: "2025-02-02T12:00:00+08:00", amount: "10.00", description: "Synthetic", currency_code: "PHP", source_id: "999999", destination_name: "Test shop" }],
+      apply_rules: false, fire_webhooks: false, error_if_duplicate_hash: true,
+    });
+    const payload = '{"message":"Invalid source account","errors":{"transactions.0.source_id":["Account not found"]}}';
+    const received = vi.fn();
     server.use(http.post(`${base}/api/v1/transactions`, async ({ request }) => {
+      received();
       expect(request.headers.get("authorization")).toBe(`Bearer ${token}`);
       expect(request.headers.get("cookie")).toBeNull();
-      expect(await request.text()).toBe('{"transactions":[]}');
+      expect(await request.text()).toBe(body);
       return new HttpResponse(payload, { status: 422, headers: { "Content-Type": "application/json", "Set-Cookie": "upstream=secret" } });
     }));
-    const result = await forward(new Request("http://localhost:3000/api/ff/transactions", { method: "POST", headers: { "Content-Type": "application/json", Cookie: "local=secret" }, body: '{"transactions":[]}' }), ["transactions"], auth);
+    const result = await forward(new Request("http://localhost:3000/api/ff/transactions", { method: "POST", headers: { "Content-Type": "application/json", Cookie: "local=secret" }, body }), ["transactions"], auth);
     expect(result.status).toBe(422);
+    expect(received).toHaveBeenCalledTimes(1);
     expect(await result.text()).toBe(payload);
     expect(result.headers.get("set-cookie")).toBeNull();
     expect(result.headers.get("cache-control")).toContain("no-store");

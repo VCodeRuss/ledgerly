@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { currencyActionRoute, isManagedCurrencyCode } from "./currency-management-model";
+import { validProxyQuery, validatedProxyBody } from "./proxy-input";
 import type { Credentials } from "./session-crypto";
 
 export function normalizedPath(parts: string[]): string[] | null {
@@ -20,6 +21,7 @@ export const reviewedProxyOperations = Object.freeze([
   "DELETE /v1/rule-groups/{id}",
   "DELETE /v1/rules/{id}",
   "DELETE /v1/tags/{id}",
+  "DELETE /v1/transaction-links/{id}",
   "DELETE /v1/transactions/{id}",
   "GET /v1/accounts",
   "GET /v1/accounts/{id}",
@@ -38,8 +40,10 @@ export const reviewedProxyOperations = Object.freeze([
   "GET /v1/insight/expense/no-category",
   "GET /v1/insight/expense/total",
   "GET /v1/insight/income/total",
+  "GET /v1/link-types",
   "GET /v1/piggy-banks",
   "GET /v1/piggy-banks/{id}",
+  "GET /v1/piggy-banks/{id}/events",
   "GET /v1/preferences/convert_to_primary",
   "GET /v1/recurrences",
   "GET /v1/recurrences/{id}",
@@ -53,8 +57,11 @@ export const reviewedProxyOperations = Object.freeze([
   "GET /v1/search/transactions",
   "GET /v1/summary/basic",
   "GET /v1/tags",
+  "GET /v1/transaction-journals/{id}/links",
+  "GET /v1/transaction-links/{id}",
   "GET /v1/transactions",
   "GET /v1/transactions/{id}",
+  "GET /v1/transactions/{id}/piggy-bank-events",
   "POST /v1/accounts",
   "POST /v1/bills",
   "POST /v1/budgets",
@@ -70,6 +77,7 @@ export const reviewedProxyOperations = Object.freeze([
   "POST /v1/rules",
   "POST /v1/rules/{id}/trigger",
   "POST /v1/tags",
+  "POST /v1/transaction-links",
   "POST /v1/transactions",
   "PUT /v1/accounts/{id}",
   "PUT /v1/bills/{id}",
@@ -148,7 +156,10 @@ class UncachedResponse extends Error {
   constructor(public readonly response: Response) { super("Response not cached"); }
 }
 export async function forward(request: Request, path: string[], credentials: Credentials): Promise<Response> {
-  const url = `${credentials.base}/api/v1/${path.map(encodeURIComponent).join("/")}${new URL(request.url).search}`;
+  const incoming = new URL(request.url);
+  if (!validProxyQuery(incoming, path, request.method)) return apiError("Invalid API query parameters.", 400);
+  const query = incoming.searchParams.toString();
+  const url = `${credentials.base}/api/v1/${path.map(encodeURIComponent).join("/")}${query ? `?${query}` : ""}`;
   const headers = new Headers({ Authorization: `Bearer ${credentials.token}`, Accept: "application/json" });
   let body: ArrayBuffer | undefined;
   if (request.method !== "GET") {
@@ -176,6 +187,11 @@ export async function forward(request: Request, path: string[], credentials: Cre
         if (type) headers.set("Content-Type", type);
       }
     }
+  }
+  if (request.method !== "GET") {
+    const validated = validatedProxyBody(path, request.method, body);
+    if (!validated.ok) return apiError("Invalid API request body.", 400);
+    body = validated.body;
   }
   // Firefly III requires JSON Content-Type for these documented bodyless POSTs.
   // Keep the prior rule trigger fix and add only reviewed currency state routes.

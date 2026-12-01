@@ -1,9 +1,12 @@
+import { transactionTypeLabel, ordinaryTransactionType } from "./transaction-status";
 import type { Account, Transaction } from "./mappers";
 import { decimalString } from "../money/value";
 import { negateDecimal, absoluteDecimal } from "../money/decimal";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { transferAccountLeg } from "./transfer-model";
+import { calendarDay, inCalendarRange, localDay, shiftDay, validRange, type CalendarRange } from "./calendar-date";
+export { localDay, accountActivityQueryPeriod } from "./calendar-date";
 
 export const accountTypes = ["asset", "expense", "revenue", "liability"] as const;
 export type AccountType = typeof accountTypes[number];
@@ -92,12 +95,8 @@ export const accountFormSchema = z.object({
   if (v.type === "asset" && v.account_role === "ccAsset" && !/^\d{4}-\d{2}-\d{2}$/.test(v.monthly_payment_date)) ctx.addIssue({ code: "custom", path: ["monthly_payment_date"], message: "Choose a monthly payment date." });
 });
 export type AccountForm = z.infer<typeof accountFormSchema>;
-export function localDay(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 export function historyDays(today: string) {
-  const end = new Date(`${today}T12:00:00Z`);
-  return [28, 21, 14, 7, 0].map(offset => { const date = new Date(end); date.setUTCDate(date.getUTCDate() - offset); return date.toISOString().slice(0, 10); });
+  return [28, 21, 14, 7, 0].map(offset => shiftDay(today, -offset));
 }
 export function createAccountBody(v: AccountForm) {
   if (v.type === "asset" && !isAssetRole(v.account_role)) throw new Error("Choose an account role.");
@@ -189,7 +188,7 @@ export function accountActivity(groups: Transaction[], id: string, native?: Acco
     if (!incoming && !outgoing) return [];
     const leg = split.type === "transfer" ? transferAccountLeg(split, outgoing, native) : { value: split.amount, currency: split.currency };
     const value = incoming && outgoing || leg.value === null ? null : outgoing ? negateDecimal(absoluteDecimal(leg.value)) : absoluteDecimal(leg.value);
-    return [{ key: `${group.id}-${split.journalId ?? index}`, date: split.date, description: split.description, category: split.category.name, currency: leg.currency, value, other: outgoing ? split.destination.name : split.source.name }];
+    return [{ key: `${group.id}-${split.journalId ?? index}`, date: split.date, description: split.description, category: split.category.name, status: !ordinaryTransactionType(split.type) ? transactionTypeLabel(split.type) : null, reconciled: split.reconciled === true, currency: leg.currency, value, other: outgoing ? split.destination.name : split.source.name }];
   }));
 }
 export type HistoryPoint = { date: string; value: string };
@@ -202,31 +201,11 @@ export function chartCoordinates(points: HistoryPoint[]) {
   return points.map((p, i) => ({ ...p, coordinate: low.eq(high) ? 500 : Number(values[i].minus(low).div(high.minus(low)).times(1000).toFixed(0)) }));
 }
 
-export type AccountPeriod = { start: string; end: string };
-export function validAccountPeriod(period: AccountPeriod): boolean {
-  const valid = (day: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
-    const date = new Date(`${day}T00:00:00Z`);
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === day;
-  };
-  return valid(period.start) && valid(period.end) && period.start <= period.end;
-}
-// Firefly can reject equal start/end query dates. Widen a single-day request only;
-// keep the user's exact inclusive range for the display filter and pagination key.
-export function accountActivityQueryPeriod(period?: AccountPeriod): AccountPeriod | undefined {
-  if (!period || period.start !== period.end || !validAccountPeriod(period)) return period;
-  const next = new Date(`${period.end}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  const end = next.toISOString().slice(0,10);
-  // Avoid emitting an expanded year outside the four-digit API date format.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return { start: period.start, end };
-  const previous = new Date(`${period.start}T00:00:00Z`);
-  previous.setUTCDate(previous.getUTCDate() - 1);
-  return { start: previous.toISOString().slice(0,10), end: period.end };
-}
+export type AccountPeriod = CalendarRange;
+export const validAccountPeriod = validRange;
 // The API returns transaction groups. Restrict displayed splits as well as the request dates.
 export function activityInPeriod<T extends { date: string }>(rows: T[], period?: AccountPeriod): T[] {
-  return period ? rows.filter(row => { const day = row.date.slice(0,10); return day >= period.start && day <= period.end; }) : rows;
+  return period ? rows.filter(row => inCalendarRange(row.date, period)) : rows;
 }
 
 // Dates are calendar dates in Firefly's own timezone, not UTC conversions of timestamps.
@@ -235,6 +214,6 @@ export function validBalanceDate(day: string, today: string): boolean {
 }
 export function datedBalance(account: Account, snapshot: Account, date: string): string | null {
   if (!account.currency.code || snapshot.id !== account.id || snapshot.currency.code !== account.currency.code ||
-      snapshot.currentBalanceDate?.slice(0, 10) !== date) return null;
+      (!snapshot.currentBalanceDate || calendarDay(snapshot.currentBalanceDate) !== date)) return null;
   return snapshot.currentBalance;
 }
