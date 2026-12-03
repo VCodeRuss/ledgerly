@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {requireLiveApproval,reserveAttempt,applyEnvironment,checkSetup,verifyApplied,liveApproval,liveEmail} from './reconciliation-apply-real.mjs';
+import {browserEnvironment} from './browser-accounts.mjs';
+const scope={run:'123456abcdef',prefix:'Parity M32 123456abcdef ',user:'1',source:'21',account:'22',group:'31',journal:'41',sibling:'42'};
+const old={accounts:[{id:'1'}],groups:[{id:'1',transactions:[{transaction_journal_id:'1',reconciled:false}]}]};
+const target={id:'31',group_title:scope.prefix+'split',transactions:[{transaction_journal_id:'41',reconciled:false,amount:'60.00'},{transaction_journal_id:'42',reconciled:false,amount:'40.00'}]};
+const before={target:{id:'31',attributes:{group_title:target.group_title,transactions:target.transactions}},updatedAt:'2026-12-02T00:00:00Z',global:{accounts:[...old.accounts,{id:'21'},{id:'22'}],groups:[...old.groups,target]},surfaces:[{path:'transactions',groups:[...old.groups,target]}],journalDetails:[{journal:'41',view:{...target,transactions:[target.transactions[0]]}},{journal:'42',view:{...target,transactions:[target.transactions[1]]}}],associations:[{group:'31',goalEvents:[]}],balances:[{id:'22',amount:'100.00'}]};
+function pair(){const b=JSON.parse(JSON.stringify(before));const a=JSON.parse(JSON.stringify(before));for(const rows of [a.target.attributes.transactions,a.global.groups[1].transactions,a.surfaces[0].groups[1].transactions,a.journalDetails[0].view.transactions])rows.find(j=>j.transaction_journal_id==='41').reconciled=true;a.updatedAt='2026-12-02T00:01:00Z';return [b,a];}
+test('explicit opt-in is mandatory and exact synthetic identity required',()=>{assert.throws(()=>requireLiveApproval({},liveEmail));assert.throws(()=>requireLiveApproval({LEDGERLY_M32_APPROVAL:liveApproval},'personal@example.com'));assert.doesNotThrow(()=>requireLiveApproval({LEDGERLY_M32_APPROVAL:liveApproval},liveEmail));});
+test('attempt reservation survives and prevents another run',async()=>{const dir=await mkdtemp(join(tmpdir(),'m32-test-'));try{const file=await reserveAttempt(dir,scope.run);assert.equal(JSON.parse(await readFile(file,'utf8')).run,scope.run);await assert.rejects(reserveAttempt(dir,'123456aaaaaa'),{code:'EEXIST'});}finally{await rm(dir,{recursive:true,force:true});}});
+test('opt-in and scope stripped from build and browser environments',()=>{const env=browserEnvironment({LEDGERLY_M32_APPROVAL:liveApproval,...applyEnvironment(scope,'C:/test'),FIREFLY_TOKEN:'secret'},'http://127.0.0.1:49152');assert.equal(env.LEDGERLY_M32_APPROVAL,undefined);assert.equal(env.LEDGERLY_RECONCILIATION_DISPOSABLE,undefined);assert.equal(env.FIREFLY_TOKEN,'');assert.equal(applyEnvironment(scope,'C:/test').FIREFLY_URL,'http://localhost:18080');});
+test('fresh setup may add exactly two accounts and one group',()=>{assert.doesNotThrow(()=>checkSetup(old,before.global,scope));});
+test('setup changing unrelated transaction rejected',()=>{const bad=structuredClone(before.global);bad.groups[0].transactions[0].reconciled=true;assert.throws(()=>checkSetup(old,bad,scope));});
+test('extra setup group rejected',()=>{const bad=structuredClone(before.global);bad.groups.push({id:'99'});assert.throws(()=>checkSetup(old,bad,scope));});
+test('independent verification accepts exact selected flag only',()=>{const [b,a]=pair();verifyApplied(b,a,scope);});
+for(const [name,change] of [['sibling flag',a=>a.target.attributes.transactions[1].reconciled=true],['amount',a=>a.target.attributes.transactions[0].amount='61'],['balance',a=>a.balances[0].amount='99'],['unrelated group',a=>a.global.groups[0].transactions[0].reconciled=true],['correction',a=>a.global.groups.push({id:'99'})],['association',a=>a.associations[0].goalEvents.push('1')],['unchanged projection',a=>a.journalDetails[0].view.transactions[0].reconciled=false]])test(`rejects ${name} mutation`,()=>{const [b,a]=pair();change(a);assert.throws(()=>verifyApplied(b,a,scope));});

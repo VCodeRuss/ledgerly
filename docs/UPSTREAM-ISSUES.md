@@ -1,0 +1,20 @@
+# Upstream Firefly III issues
+
+Standing register under Revision 3.4 §0.1 Upstream Bug Reporting Policy. Track suspected upstream defects separately from Ledgerly defects. Preserve sanitized evidence locally; do not commit raw reports, credentials or real financial information. Confirm supported request and disposable reproduction; search existing issues (open and closed), verify latest stable and relevant API docs before final upstream classification/reporting. Use a separate disposable instance for latest-version checks if needed; do not reset the pinned instance. Owner reviews and submits any report following upstream guidelines. Continue unaffected development, preserve frontend-only architecture, record blocked capabilities and reverify relevant fixes before changing implementation status.
+
+## UPSTREAM-001 — Positive REST reconciliation creation fails
+
+- **Component / task:** Firefly III `POST /api/v1/transactions`, type `reconciliation`; Ledgerly M3.0. Pinned backend 6.7.8.
+- **Status:** Locally verified backend exception and source cause on pinned version; upstream confirmation/reporting pending. One live reproduction, not repeated.
+- **Expected:** A valid one-sided positive correction request resolves the reconciliation source and creates the native correction (or a clear validation rejection if unsupported), not HTTP 500. Installed source expressly treats omitted source as valid. Pinned schema permits the transaction type.
+- **Actual:** HTTP 500, `Attempt to read property "type" on null`, `app/Validation/AccountValidator.php:93` via `app/Validation/Account/ReconciliationValidation.php:80`. The empty `new Account()` supplied by the positive validation branch has no accountType relation, which `setSource` dereferences in debug message construction.
+- **Reproduction:** Original disposable synthetic run `920da27a17`, December 2, 2026, target asset 397, PHP 100 initial deposit. Send a reconciliation transaction for positive PHP 10 at 2025-06-30T00:00:00+08:00, destination asset ID only; omit source ID/name, set reconciled true, disable rules/webhooks, enable duplicate hash checking. Preserve the exact sanitized original request in the local report. Do not repeat on this fixture. Before/after REST snapshots identical (262 groups, 275 journals, 356 account identity rows, 13 query projections, eight dated balances); not a database rollback guarantee.
+- **Evidence (local, not committed):** `integration/.local/reconciliation-rest-correction-positive.md`, corresponding `.attempt`, `M3.0-rest-error-diagnosis.log`, `M3.0-rest-validator-source.txt`. Native shortfall reference and USD reference retained.
+- **Contract limitation / safe alternative:** Positive REST creation not established; no explicit both-ID workaround (intended one-sided validation), no fake income/expense or direct database/backend modifications. Native reconciliation available as a potential owner-approved fallback; bounded flag-only feasibility still under investigation. Negative REST probe is separate, not a fix.
+- **Latest stable verification / existing issue search / current reporting guidelines:** Pending. Do not submit before completing checks; follow existing issue if applicable. No latest-stable claim.
+- **Owner reporting status / issue URL:** Not submitted; none.
+- **Reverification:** Pending relevant upstream fix/release, then separate disposable contract verification before enabling capability.
+
+### Related negative correction observation (not a confirmed second defect)
+
+Pinned 6.7.8 run `efca39eb70`: HTTP 422 with validation key `transactions.0.description`, unchanged captured state, exact historical validation message unavailable. Installed `GroupValidation.php` inspection did not explain rejection. Preserve `reconciliation-rest-correction-negative.md`, its `.attempt` and `M3.0-rest-negative-diagnosis.txt`. Both correction branches closed for this feasibility run; continue ordinary flag safety checks. No retry or additional upstream classification without evidence. UPSTREAM-001 latest-stable/duplicate search and owner-controlled submission remain pending.

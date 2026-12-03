@@ -21,8 +21,8 @@ Reviewed against reconstructed M1.5 source and vendored Firefly III 6.7.8 schema
 | DELETE | `/v1/tags/{id}` | `classification-api.ts` | Confirmed deletion of selected numeric tag ID. |
 | DELETE | `/v1/transactions/{id}` | `transactions-api.ts` | Confirmed selected transaction group deletion. |
 | GET | `/v1/accounts` | `accounts-api.ts`, `combined-net-worth-api.ts` | List and filter accounts; native dated balance fallback. |
-| GET | `/v1/accounts/{id}` | `accounts-api.ts` | Selected account detail, dated balance and mutation preflight. |
-| GET | `/v1/accounts/{id}/transactions` | `accounts-api.ts` | Selected account transaction history and period filter. |
+| GET | `/v1/accounts/{id}` | `accounts-api.ts`, `reconciliation-api.ts` | Selected account detail, dated balance and mutation preflight. |
+| GET | `/v1/accounts/{id}/transactions` | `accounts-api.ts`, `reconciliation-api.ts` | Selected account history and statement activity; only explicit `type=all` newly permitted for the existing GET. |
 | GET | `/v1/autocomplete/transactions` | `transaction-editor-api.ts` | Transaction description suggestions. |
 | GET | `/v1/bills` | `dashboard-api.ts`, `subscriptions-api.ts` | Subscription list and dashboard upcoming subscriptions. |
 | GET | `/v1/bills/{id}` | `everyday-delete-api.ts`, `subscriptions-api.ts` | Selected subscription detail and deletion preflight. |
@@ -53,7 +53,7 @@ Reviewed against reconstructed M1.5 source and vendored Firefly III 6.7.8 schema
 | GET | `/v1/summary/basic` | `dashboard-api.ts` | Read Firefly native summary for dashboard/worth. |
 | GET | `/v1/tags` | `classification-api.ts`, `transactions-api.ts` | List tags for classification and editor. |
 | GET | `/v1/transactions` | `dashboard-api.ts`, `transactions-api.ts` | Transaction list and dashboard recent transactions. |
-| GET | `/v1/transactions/{id}` | `transactions-api.ts` | Read selected transaction group for editing or deletion preflight. |
+| GET | `/v1/transactions/{id}` | `transactions-api.ts`, `reconciliation-api.ts` | Read selected group for edit/deletion preflight or fragmented statement membership. |
 | POST | `/v1/accounts` | `accounts-api.ts` | Create an account. |
 | POST | `/v1/bills` | `subscriptions-api.ts` | Create a subscription. |
 | POST | `/v1/budgets` | `budgets-api.ts` | Create budget. |

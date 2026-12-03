@@ -30,13 +30,14 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder /app/LICENSE /app/COPYRIGHT.md /app/THIRD-PARTY-NOTICES.md /usr/share/doc/ledgerly/
 COPY --from=builder /app/licenses/ /usr/share/doc/ledgerly/licenses/
 COPY --from=builder /app/lib/firefly/generated/UPSTREAM.md /usr/share/doc/ledgerly/firefly-api-UPSTREAM.md
+COPY --from=builder --chown=node:node /app/scripts/provision-reconciliation-store.mjs /app/provision-reconciliation-store.mjs
 COPY --from=builder /app/.release-notices/ /usr/share/doc/ledgerly/npm/
 # Fail the build if private environment files or the Ledgerly seed are traced.
 RUN node --version && \
     test ! -e /usr/local/lib/node_modules/npm && ! command -v npm && ! command -v yarn && \
     test ! -e /app/scripts/seed.mjs && \
     test -z "$(find /app -type f \( -name '.env' -o -name '.env.*' \) -print -quit)" && \
-    mkdir -p /app/.next/cache && chown node:node /app/.next/cache
+    mkdir -p /app/.next/cache /app/reconciliation /app/reconciliation-checkpoint && chown node:node /app/.next/cache /app/reconciliation /app/reconciliation-checkpoint && chmod 700 /app/reconciliation /app/reconciliation-checkpoint
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=8s --start-period=30s --retries=3 CMD ["node", "-e", "const http=require('node:http'); const req=http.get({hostname:'127.0.0.1',port:3000,path:'/',headers:{Host:new URL(process.env.LEDGERLY_ORIGIN || 'http://localhost:3000').host}},res=>{res.resume();process.exit(res.statusCode===200?0:1)});req.on('error',()=>process.exit(1));req.setTimeout(5000,()=>{req.destroy();process.exit(1)})"]

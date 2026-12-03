@@ -86,7 +86,7 @@ try {
   const demoEnv = { ...liveEnv, DEMO: '1', LEDGERLY_ORIGIN: demoOrigin };
   // Only known source and test inputs; reject symlinks and private/generated paths.
   const exclude = /^(?:\.env.*|\.git|\.npmrc|node_modules|\.next|db_data|uploads|next_cache|local-volumes|backups|seed\.mjs)$/i;
-  const inputs = ['app','components','lib','mocks','tests','scripts/check-user-copy.mjs','package.json','package-lock.json','next.config.ts','tsconfig.json','postcss.config.mjs','proxy.ts','eslint.config.mjs','vitest.config.mts','e2e/fixture.mjs','e2e/fixture.test.mjs','e2e/run.mjs','e2e/playwright.config.mjs','e2e/ledgerly.spec.mjs'];
+  const inputs = ['app','components','lib','mocks','tests','scripts/check-user-copy.mjs','scripts/provision-reconciliation-store.mjs','package.json','package-lock.json','next.config.ts','tsconfig.json','postcss.config.mjs','proxy.ts','eslint.config.mjs','vitest.config.mts','e2e/fixture.mjs','e2e/fixture.test.mjs','e2e/run.mjs','e2e/playwright.config.mjs','e2e/ledgerly.spec.mjs'];
   const { lstat } = await import('node:fs/promises');
   for (const name of inputs) await cp(join(root, name), join(stage, name), { recursive: true, filter: async src => !exclude.test(basename(src)) && !(await lstat(src)).isSymbolicLink() && !/\.(?:pem|key|sql|dump|sqlite\w*|log|zip|tsbuildinfo)$/i.test(src) });
   const run = (args, cwd = stage, settings = liveEnv) => wait(launch(args, cwd, settings));

@@ -29,6 +29,25 @@ function initial(phpDisabled = false) {
   data.next = 1000;
   return data;
 }
+// Explicit synthetic statement scenarios; never infer accounting behavior from fixture balances.
+function reconciliationScenario(state, scenario) {
+  const cases = ['split', 'php', 'unsupported', 'pagination', 'empty', 'incomplete', 'failed', 'archived'];
+  if (!cases.includes(scenario)) throw Error('Unknown statement fixture scenario');
+  const id = scenario === 'php' ? '90' : '1';
+  const currency = scenario === 'php' ? 'PHP' : 'USD';
+  const symbol = currency === 'PHP' ? '₱' : '$';
+  const account = state.accounts.find(a => a.id === id);
+  const closing = scenario === 'php' ? '20.00' : scenario === 'pagination' ? '51.00' : scenario === 'empty' ? '0.00' : '100.00';
+  Object.assign(account.attributes, { opening_balance: '0.00', opening_balance_date: '2025-06-01', current_balance: closing, current_balance_date: '2025-06-30', active: scenario !== 'archived' });
+  const journal = (n, amount, description) => ({ type: 'deposit', date: '2025-06-15T12:00:00+08:00', amount, description,
+    currency_code: currency, currency_symbol: symbol, currency_decimal_places: 2, source_id: '6', source_name: 'Employer', source_type: 'revenue',
+    destination_id: id, destination_name: account.attributes.name, destination_type: 'asset', transaction_journal_id: String(n),
+    reconciled: false, foreign_amount: null, foreign_currency_code: null, tags: [] });
+  const group = (n, transactions) => row('transactions', n, { group_title: transactions.length > 1 ? 'Statement split' : null, transactions });
+  state.transactions = scenario === 'empty' ? [] : scenario === 'pagination' ? Array.from({ length: 51 }, (_, i) => group(8000+i, [journal(8100+i, '1.00', `Statement item ${i+1}`)])) : scenario === 'php' ? [group(8000, [journal(8100, '20.00', 'Peso deposit')])] : [group(8000, [journal(8100, '60.00', 'Statement first journal'), journal(8101, '40.00', 'Statement second journal')])];
+  if (scenario === 'unsupported') state.transactions[0].attributes.transactions[1].reconciled = true;
+  state.statement = { scenario, id, closing, requests: [] };
+}
 function paged(rows, url) {
   const page = Math.max(1, Number(url.searchParams.get('page') || 1));
   const limit = Math.max(1, Number(url.searchParams.get('limit') || 50));
@@ -61,6 +80,7 @@ export async function startFixture(restart = async () => { throw Error('No app t
         if (method === 'GET' && url.pathname === '/__test/state') return json(200, state);
         if (method !== 'POST') return missing();
         if (url.pathname === '/__test/reset') { state = initial((await body(req)).phpDisabled === true); return done(); }
+        if (url.pathname === '/__test/reconciliation') { reconciliationScenario(state, (await body(req)).scenario); return done(); }
         if (url.pathname === '/__test/transaction-status') {
           const b=await body(req);
           if(b.reconcileId){const g=state.transactions.find(x=>x.id===b.reconcileId);if(!g)return json(404,{});g.attributes.transactions[0].reconciled=true;return done();}
@@ -109,6 +129,17 @@ export async function startFixture(restart = async () => { throw Error('No app t
           return item ? json(200, { data: item }) : missing();
         }
         if (resource === 'accounts' && action === 'transactions' && url.searchParams.get('start') && url.searchParams.get('end') && url.searchParams.get('start') >= url.searchParams.get('end')) return json(422, {message:'The end date must be after the start date.'});
+        if (resource === 'accounts' && action === 'transactions' && state.statement?.id === id && url.searchParams.get('type') === 'all') {
+          state.statement.requests.push(Object.fromEntries(url.searchParams));
+          if (state.statement.scenario === 'failed') return json(503, { message: 'PRIVATE_STATEMENT_ERROR' });
+          const groups = state.transactions.filter(t => t.attributes.transactions.some(s => {
+            const day = s.date.slice(0, 10);
+            return (s.source_id === id || s.destination_id === id) && day >= url.searchParams.get('start') && day <= url.searchParams.get('end');
+          }));
+          const result = pagedTransactions(groups, url);
+          if (state.statement.scenario === 'incomplete') result.meta.pagination.total += 1;
+          return json(200, result);
+        }
         if (['accounts', 'bills'].includes(resource) && action === 'transactions') return json(200, paged(state.transactions.filter(t => t.attributes.transactions.some(s => { const day=s.date.slice(0,10);const start=url.searchParams.get('start'),end=url.searchParams.get('end');return (resource === 'bills' ? s.bill_id === id : s.source_id === id || s.destination_id === id)&&(!start||day>=start)&&(!end||day<=end); })), url));
         if(resource==='transaction-journals'&&action==='links') {
           if(!state.transactions.some(t=>t.attributes.transactions.some(s=>s.transaction_journal_id===id)))return missing();
@@ -128,7 +159,8 @@ export async function startFixture(restart = async () => { throw Error('No app t
           const item = rows.find(r => r.id === id || r.attributes.code === id);
           if (item && resource === 'accounts' && url.searchParams.has('date')) {
             const date = url.searchParams.get('date');
-            return json(200, { data: { ...item, attributes: { ...item.attributes, current_balance: dated[date]?.[item.id] ?? null, current_balance_date: date } } });
+            const explicit = state.statement?.id === item.id ? (date === '2025-05-31' ? '0.00' : date === '2025-06-30' ? state.statement.closing : undefined) : undefined;
+            return json(200, { data: { ...item, attributes: { ...item.attributes, current_balance: explicit ?? dated[date]?.[item.id] ?? null, current_balance_date: date } } });
           }
           return item ? json(200, { data: item }) : missing();
         }

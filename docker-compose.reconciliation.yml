@@ -1,0 +1,16 @@
+# Optional persistent storage for the stock Firefly reconciliation integration.
+# Use only with docker-compose.prod.yml. Provision with batch production off.
+services:
+  ledgerly:
+    environment:
+      LEDGERLY_BATCH_PRODUCTION: ${LEDGERLY_BATCH_PRODUCTION:-0}
+      LEDGERLY_BATCH_DIRECTORY: /app/reconciliation
+      LEDGERLY_BATCH_CHECKPOINT_DIRECTORY: /app/reconciliation-checkpoint
+      LEDGERLY_BATCH_STORE_ID: ${LEDGERLY_BATCH_STORE_ID:?Set a stable UUID v4 in .env.prod}
+      LEDGERLY_BATCH_STORE_SECRET: ${LEDGERLY_BATCH_STORE_SECRET:?Set a distinct private 64-hex store secret in .env.prod}
+    volumes:
+      - reconciliation:/app/reconciliation
+      - reconciliation-checkpoint:/app/reconciliation-checkpoint
+volumes:
+  reconciliation:
+  reconciliation-checkpoint:

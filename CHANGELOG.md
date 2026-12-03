@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 — Reconciliation update
+
+### Added
+
+- Statement reconciliation preview, balance comparison and history.
+- Opt-in, explicitly confirmed flag-only Apply and recorded Undo for eligible PHP/USD single and split deposits, withdrawals and same-currency transfers.
+- Minimal REST mutation payloads, independent readback, persistent signed operation evidence and recovery after interruption or restart.
+- Cooperative cross-worker Ledgerly mutation locking, capacity checks and a separately retained signed checkpoint. Fresh review is required for an untouched remaining suffix.
+
+### Verification and limitations
+
+- Verified on unmodified Firefly III 6.7.8: 12 representative compatibility cases, minimum-payload round trips, production browser Apply/Undo after restart, and controlled lost-response recovery with competing workers.
+- Reconciliation writes remain opt-in. Correction creation, arbitrary historical Undo and unsupported transaction shapes require native Firefly. Batch operations are non-atomic; external Firefly writers are outside Ledgerly's lock. No full parity or universal crash-durability claim.
+- Release regression and dependency audit gates passed as reported by the maintainer. Synthetic Lighthouse medians: transactions 100/77 and account detail 99/66 (desktop/mobile); mobile variability accepted for this release, final 90+ goal retained.
+
 ## 1.2.0 — Transaction completeness update
 
 ### Added

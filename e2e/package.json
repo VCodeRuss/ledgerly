@@ -7,7 +7,15 @@
     "test": "node run.mjs",
     "install:browser": "playwright install chromium",
     "test:fixture": "node --test fixture.test.mjs",
-    "test:accounts": "node ../integration/harness.mjs browser-accounts"
+    "test:reconciliation-batch-production": "node ../integration/harness.mjs browser-reconciliation-batch-production",
+    "test:reconciliation-batch-readonly": "node ../integration/harness.mjs browser-reconciliation-batch-readonly",
+    "test:reconciliation-undo": "node ../integration/harness.mjs browser-reconciliation-undo",
+    "test:reconciliation-apply-corrected": "node ../integration/harness.mjs browser-reconciliation-apply-corrected",
+    "test:reconciliation-apply-resume": "node ../integration/harness.mjs browser-reconciliation-apply-resume",
+    "test:reconciliation-apply": "node ../integration/harness.mjs browser-reconciliation-apply",
+    "test:reconciliation-real": "node ../integration/harness.mjs browser-reconciliation-preview",
+    "test:accounts": "node ../integration/harness.mjs browser-accounts",
+    "c5:baseline": "node c5-baseline.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0"

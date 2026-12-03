@@ -180,3 +180,52 @@ test('explicit account ID reassigns both splits despite their previous account n
   assert.equal(rename.status,200);
   assert.deepEqual((await (await call(`transactions/${group.id}`)).json()).data,group);
 });
+
+// Test the scenario provider separately from the browser: explicit dated values,
+// journal totals, pagination, failure isolation and reset must be deterministic.
+test('statement fixture split and non-primary account retain exact native-currency fields', async t => {
+  const f = await startFixture(); t.after(() => f.close());
+  const headers = { Authorization: `Bearer ${f.token}`, 'Content-Type': 'application/json' };
+  const control = (scenario) => fetch(`${f.url}/__test/reconciliation`, { method: 'POST', headers: { 'x-fixture-control': f.control, 'Content-Type': 'application/json' }, body: JSON.stringify({ scenario }) });
+  const get = async path => { const r = await fetch(`${f.url}/api/v1/${path}`, { headers }); assert.equal(r.status, 200); return r.json(); };
+  for (const [scenario, id, code, amounts, closing] of [['split','1','USD',['60.00','40.00'],'100.00'], ['php','90','PHP',['20.00'],'20.00']]) {
+    assert.equal((await control(scenario)).status,204);
+    const start = (await get(`accounts/${id}?date=2025-05-31`)).data.attributes;
+    const end = (await get(`accounts/${id}?date=2025-06-30`)).data.attributes;
+    assert.equal(start.current_balance,'0.00'); assert.equal(start.current_balance_date,'2025-05-31'); assert.equal(end.current_balance,closing); assert.equal(end.currency_code,code);
+    const response = await get(`accounts/${id}/transactions?start=2025-06-01&end=2025-06-30&type=all&page=1&limit=50`);
+    const journals = response.data.flatMap(g => g.attributes.transactions);
+    assert.equal(response.meta.pagination.total,amounts.length);
+    assert.deepEqual(journals.map(j => j.amount),amounts);
+    assert.ok(journals.every(j => j.reconciled === false && j.currency_code === code && j.destination_id === id && j.foreign_amount === null));
+  }
+  const s = await (await fetch(`${f.url}/__test/state`, { headers: { 'x-fixture-control': f.control } })).json();
+  assert.deepEqual(s.writes, []); assert.equal(s.statement.requests.length,1);
+});
+test('statement fixture pagination and malformed completeness are explicit', async t => {
+  const f = await startFixture(); t.after(() => f.close());
+  const control = scenario => fetch(`${f.url}/__test/reconciliation`, { method:'POST', headers:{'x-fixture-control':f.control,'Content-Type':'application/json'}, body:JSON.stringify({scenario}) });
+  const get = page => fetch(`${f.url}/api/v1/accounts/1/transactions?start=2025-06-01&end=2025-06-30&type=all&limit=50&page=${page}`, {headers:{Authorization:`Bearer ${f.token}`}});
+  assert.equal((await control('pagination')).status,204);
+  const first = await (await get(1)).json(), second = await (await get(2)).json();
+  assert.equal(first.data.length,50); assert.equal(second.data.length,1); assert.equal(first.meta.pagination.total,51); assert.equal(second.meta.pagination.total_pages,2);
+  assert.equal(new Set([...first.data,...second.data].flatMap(g=>g.attributes.transactions.map(j=>j.transaction_journal_id))).size,51);
+  assert.equal((await control('incomplete')).status,204);
+  const bad = await (await get(1)).json(); assert.equal(bad.meta.pagination.total,3); assert.equal(bad.data.flatMap(g=>g.attributes.transactions).length,2);
+  assert.equal((await control('empty')).status,204);
+  const empty = await (await get(1)).json(); assert.equal(empty.meta.pagination.total,0); assert.deepEqual(empty.data,[]);
+});
+test('statement fixture unsupported rows, read failure, archive, auth and reset', async t => {
+  const f = await startFixture(); t.after(() => f.close());
+  const controlHeaders = {'x-fixture-control':f.control,'Content-Type':'application/json'};
+  const control = scenario => fetch(`${f.url}/__test/reconciliation`,{method:'POST',headers:controlHeaders,body:JSON.stringify({scenario})});
+  const get = path => fetch(`${f.url}/api/v1/${path}`,{headers:{Authorization:`Bearer ${f.token}`}});
+  const path = 'accounts/1/transactions?start=2025-06-01&end=2025-06-30&type=all&limit=50&page=1';
+  assert.equal((await fetch(`${f.url}/__test/reconciliation`,{method:'POST',body:'{}'})).status,403);
+  assert.equal((await control('unsupported')).status,204);
+  const unsupported = await (await get(path)).json(); assert.equal(unsupported.data[0].attributes.transactions[1].reconciled,true);
+  assert.equal((await control('failed')).status,204); assert.equal((await get(path)).status,503);
+  assert.equal((await control('archived')).status,204); assert.equal((await (await get('accounts/1')).json()).data.attributes.active,false);
+  assert.equal((await fetch(`${f.url}/__test/reset`,{method:'POST',headers:controlHeaders})).status,204);
+  const s = await (await fetch(`${f.url}/__test/state`,{headers:controlHeaders})).json(); assert.equal(s.statement,undefined); assert.deepEqual(s.transactions,[]); assert.deepEqual(s.writes,[]);
+});

@@ -1,22 +1,21 @@
-# Ledgerly v1.2.0 — Transaction completeness update
+# Ledgerly v1.3.0 — Reconciliation update
 
-Ledgerly expands transaction management for an existing Firefly III installation, while keeping all financial data and accounting in Firefly III.
+Ledgerly adds statement reconciliation to its existing Firefly III frontend. Firefly III remains responsible for accounting and balances; no backend modification is required.
 
 ## Highlights
 
-- Foreign-currency income and expenses: record both the account-currency amount and the original foreign amount.
-- Transaction references, external identifiers, URLs and additional accounting dates.
-- Transaction relationships and eligible savings goal-linked transfers.
-- Advanced search, saved filters and review-before-save transaction cloning.
-- Bulk previews, confirmation and individual operation results, including ordinary expense counterparty reassignment.
-- Improved handling of reconciled and special entries, edit preservation, date ranges, split pagination and request validation.
+- Statement preview and reconciliation history.
+- Opt-in Apply and recorded Undo for verified flag-only PHP/USD transaction shapes, including eligible split groups.
+- Minimal REST payloads, independent readback, persistent operation recovery, and safeguards against overlapping Ledgerly mutations.
 
 ## Compatibility and limitations
 
-Tested backend baseline: Firefly III 6.7.8 (REST API v1). The live disposable tests verified the restricted contracts, not every possible account/currency configuration. Saved foreign pairs cannot be removed or switched to another currency; existing goal-linked transfers are read-only; existing link notes cannot be edited. Bulk operations are non-atomic. Reconciliation, combined converted net worth and full native UI parity remain outside this release.
+Tested on stock Firefly III 6.7.8. The 12-case compatibility matrix, production browser Apply/Undo after restart, and controlled lost-response/worker-contention scenario passed on a disposable backend. This does not establish full native parity. Correction creation, arbitrary historical Undo and unverified transaction shapes remain restricted. Batch operations are non-atomic, and independent Firefly clients can still write concurrently. Reconciliation is disabled by default; see the [README](README.md) for opt-in storage setup and recovery guidance.
+
+Current synthetic initial-load Lighthouse medians (desktop/mobile) are 100/77 on transactions and 99/66 on account detail. The mobile variability exception is accepted for this release; the final 90+ goal remains.
 
 ## Updating
 
-For an existing GHCR Compose installation, pin `ghcr.io/vcoderuss/ledgerly:1.2.0`, pull the image and recreate only Ledgerly after publication. Keep the existing session secret and Firefly configuration. Ledgerly does not migrate the Firefly database. Back up Firefly III before upgrading.
+After publication, pin `ghcr.io/vcoderuss/ledgerly:1.3.0`, pull the image and recreate only Ledgerly. Keep existing Firefly and session configuration, and preserve any reconciliation evidence/checkpoint storage. Back up Firefly III first. No Firefly database migration is performed by Ledgerly.
 
-See the [README](README.md), [changelog](CHANGELOG.md) and [release checklist](RELEASE-CHECKLIST.md). Original code remains AGPL-3.0-only.
+See the [changelog](CHANGELOG.md), [release checklist](RELEASE-CHECKLIST.md) and [parity ledger](docs/PARITY-LEDGER.md). Original code remains AGPL-3.0-only.

@@ -2,6 +2,7 @@
 import { userErrorMessage } from "@/lib/ui/error-messages";
 import {useDateLabels} from "@/lib/shell/display-context";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useId, useRef, useState } from "react";
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Archive, ArchiveRestore, ReceiptText, ChartNoAxesCombined } from "lucide-react";
@@ -21,6 +22,8 @@ import { AccountFormSheet } from "./account-form";
 import { AccountOrder } from "./account-order";
 import { LiabilityMovementSheet } from "./liability-movement";
 import { AccountIcon, AccountValue, ErrorCard, ListSkeleton, More } from "./shared";
+
+const ReconciliationPreview = dynamic(() => import("./reconciliation-preview"), { ssr: false, loading: () => <p role="status" className="text-sm text-muted-foreground">Loading reconciliation…</p> });
 
 function DatedBalance({ account, demo }: { account: Account; demo: boolean }) {
   const {dateLabel} = useDateLabels();
@@ -82,7 +85,9 @@ function Activity({ account }: { account: Account }) {
     </>}
   </Card>;
 }
-function AccountBody({ account, demo }: { account: Account; demo: boolean }) {
+function AccountBody({ account, demo, nativeBase, flagTest, undoTest, batchTest, batchProduction }: { account: Account; demo: boolean; nativeBase: string | null; flagTest: boolean; undoTest: boolean; batchTest: boolean; batchProduction: boolean }) {
+  const [showReconciliation, setShowReconciliation] = useState(false);
+  const canPreview = account.type === "asset" && account.active === true && !!account.currency.code && /^[A-Z]{3}$/.test(account.currency.code);
   const {dateLabel}=useDateLabels();
   const archive = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -97,10 +102,11 @@ function AccountBody({ account, demo }: { account: Account; demo: boolean }) {
   return <div className="mx-auto max-w-6xl space-y-6">
     <Link href="/accounts" className={buttonVariants({ variant: "ghost" })}><ArrowLeft /> All accounts</Link>
     <header className="flex flex-wrap items-center justify-between gap-4"><div className="flex min-w-0 items-center gap-3"><AccountIcon account={account}/><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="break-words text-[28px] font-semibold tracking-tight sm:text-[40px]">{account.name}</h1>{archived && <Badge>Archived</Badge>}</div><p className="text-sm text-muted-foreground">{group ? accountLabels[group] : account.type} · {account.currency.code ?? "Currency unavailable"}</p></div></div>
-      {!demo && group && <div className="flex flex-wrap gap-2">{group === "liability" && account.active === true && <LiabilityMovementSheet account={account} onSaved={()=>toast.show({title:"Transaction recorded",tone:"success"})}/>}<AccountFormSheet key={account.id} account={account} onSaved={() => toast.show({ title: "Account updated", tone: "success" })}/><Button variant="outline" onClick={() => { mutation.reset(); archive.current?.showModal(); }}>{archived ? <ArchiveRestore/> : <Archive/>}{archived ? "Restore" : "Archive"}</Button></div>}
+      {(canPreview || (!demo && group)) && <div className="flex flex-wrap gap-2">{canPreview && <Button variant="outline" aria-expanded={showReconciliation} aria-controls={showReconciliation ? `${id}-reconciliation` : undefined} onClick={() => setShowReconciliation(open => !open)}>{showReconciliation ? "Close reconciliation" : "Reconcile"}</Button>}{!demo && group && <>{group === "liability" && account.active === true && <LiabilityMovementSheet account={account} onSaved={()=>toast.show({title:"Transaction recorded",tone:"success"})}/>}<AccountFormSheet key={account.id} account={account} onSaved={() => toast.show({ title: "Account updated", tone: "success" })}/><Button variant="outline" onClick={() => { mutation.reset(); archive.current?.showModal(); }}>{archived ? <ArchiveRestore/> : <Archive/>}{archived ? "Restore" : "Archive"}</Button></>}</div>}
     </header>
     <Toast message={toast.message} onDismiss={toast.dismiss}/>
     {demo && <p className="text-sm text-muted-foreground">Demo mode · Read-only</p>}
+    {canPreview && showReconciliation && <div id={`${id}-reconciliation`}><ReconciliationPreview key={`${account.id}:${account.currency.code}`} account={account} demo={demo} nativeBase={nativeBase} flagTest={flagTest} undoTest={undoTest} batchTest={batchTest} batchProduction={batchProduction}/></div>}
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"><Card className="space-y-4"><p className="text-sm text-muted-foreground">{counterparty ? "Reported account balance" : "Current balance"}</p><AccountValue value={account.currentBalance} currency={account.currency} size="hero"/>{counterparty && <p className="text-xs text-muted-foreground">{group === "expense" ? "Expense accounts represent payees." : "Revenue accounts represent payers."} This is not money held in your own accounts.</p>}{account.primaryCurrency.code && account.primaryCurrency.code !== account.currency.code && account.primaryCurrentBalance !== null && <p className="text-sm text-muted-foreground">Primary currency: <AccountValue value={account.primaryCurrentBalance} currency={account.primaryCurrency}/></p>}<dl className="space-y-3 border-t border-border pt-4"><div className="flex items-center justify-between gap-2"><dt className="text-sm text-muted-foreground">Status</dt><dd><Badge tone={archived ? "neutral" : "success"}>{archived ? "Archived" : account.active === null ? "Unknown" : "Active"}</Badge></dd></div>{account.includeNetWorth !== null && <div className="flex justify-between gap-2 text-sm"><dt className="text-muted-foreground">In net worth</dt><dd>{account.includeNetWorth ? "Yes" : "No"}</dd></div>}{group === "asset" && <>{isAssetRole(account.role) && <div className="flex flex-wrap justify-between gap-2 text-sm"><dt className="text-muted-foreground">Role</dt><dd>{assetRoleLabels[account.role]}</dd></div>}{account.role === "ccAsset" && account.monthlyPaymentDate && <div className="flex flex-wrap justify-between gap-2 text-sm"><dt className="text-muted-foreground">Monthly payment date</dt><dd>{dateLabel(account.monthlyPaymentDate.slice(0, 10))}</dd></div>}{account.virtualBalance !== null && <div className="space-y-1"><div className="flex flex-wrap justify-between gap-2 text-sm"><dt className="text-muted-foreground">Virtual balance</dt><dd><AccountValue value={account.virtualBalance} currency={account.currency}/></dd></div><p className="text-xs text-muted-foreground">Included in the balance reported by Firefly III.</p></div>}{([ ["Account number", account.accountNumber], ["IBAN", account.iban], ["BIC", account.bic] ] as const).map(([label, value]) => value ? <div key={label} className="flex flex-wrap justify-between gap-2 text-sm"><dt className="text-muted-foreground">{label}</dt><dd>{label === "BIC" ? value : value.length > 4 ? `•••• ${value.slice(-4)}` : "••••"}</dd></div> : null)}</>}{group === "liability" && <>
       <div className="flex flex-wrap justify-between gap-2 text-sm"><dt className="text-muted-foreground">Liability type</dt><dd>{isLiabilityType(account.liabilityType) ? liabilityTypeLabels[account.liabilityType] : "Not available"}</dd></div>
       <div className="flex flex-wrap justify-between gap-2 text-sm"><dt className="text-muted-foreground">Direction</dt><dd>{account.liabilityDirection === "debit" ? "I owe money" : account.liabilityDirection === "credit" ? "Someone owes me" : "Not available"}</dd></div>
@@ -113,9 +119,9 @@ function AccountBody({ account, demo }: { account: Account; demo: boolean }) {
     <dialog ref={archive} aria-labelledby={`${id}-title`} onCancel={e => { if (mutation.isPending) e.preventDefault(); }} className="ledgerly-overlay fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-card p-6 text-foreground shadow-card sm:inset-0 sm:m-auto sm:w-[calc(100%_-_2rem)] sm:max-w-md sm:rounded-xl"><h2 id={`${id}-title`} className="text-xl font-semibold">{archived ? "Restore this account?" : "Archive this account?"}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{archived ? "The account will appear in your active accounts again. Firefly III may change account positions." : "It will move to Archived. Existing transactions will not be deleted. Firefly III may change account positions."}</p>{mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{userErrorMessage(mutation.error, "write")}</p>}<div className="mt-5 flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={mutation.isPending} onClick={() => archive.current?.close()}>Cancel</Button><Button variant={archived ? "default" : "destructive"} disabled={mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? "Saving…" : archived ? "Restore" : "Archive"}</Button></div></dialog>
   </div>;
 }
-export function AccountDetail({ id, demo }: { id: string; demo: boolean }) {
+export function AccountDetail({ id, demo, nativeBase = null, flagTest = false, undoTest = false, batchTest = false, batchProduction = false }: { id: string; demo: boolean; nativeBase?: string | null; flagTest?: boolean; undoTest?: boolean; batchTest?: boolean; batchProduction?: boolean }) {
   const query = useQuery({ queryKey: ["accounts", id], queryFn: ({ signal }) => loadAccount(id, signal) });
   if (query.isPending) return <ListSkeleton/>;
   if (query.isError) return <ErrorCard error={query.error} retry={() => query.refetch()}/>;
-  return <AccountBody key={id} account={query.data} demo={demo}/>;
+  return <AccountBody key={id} account={query.data} demo={demo} nativeBase={nativeBase} flagTest={flagTest} undoTest={undoTest} batchTest={batchTest} batchProduction={batchProduction}/>;
 }

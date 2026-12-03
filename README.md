@@ -48,7 +48,7 @@ In a new, empty directory, save this file:
 ```yaml
 services:
   ledgerly:
-    image: ghcr.io/vcoderuss/ledgerly:1.2.0
+    image: ghcr.io/vcoderuss/ledgerly:1.3.0
     init: true
     restart: unless-stopped
     security_opt:
@@ -120,11 +120,49 @@ To stop Ledgerly, run `docker compose stop`. To start it again, run `docker comp
 - Foreign-currency income and expenses with separate original and account-currency amounts.
 - Transaction relationships, eligible same-currency goal-linked transfers, advanced filters, browser-local saved filters and review-before-save cloning.
 - Bulk category and tag changes, deletion and ordinary expense counterparty reassignment with full-group previews and per-group results.
+- Statement reconciliation preview and history, with opt-in flag-only Apply and recorded Undo for eligible PHP/USD transactions. Persistent operation evidence supports recovery after interruption.
 - Multi-currency transfers, custom currency management and per-currency net worth.
 - Categories, tags, budgets, subscriptions and savings goals.
 - Recurring transaction schedules, rules, reports and report CSV export.
 - Optional link to the separately installed Firefly III Data Importer.
 - Docker deployment with demo mode disabled by default and non-root runtime; an explicit reviewed API method/path allowlist ([route inventory](docs/PROXY-ALLOWLIST.md)).
+
+## Optional reconciliation Apply and Undo
+
+Statement preview and history are available without enabling writes. To enable the verified flag-only workflow, first back up Firefly III and try the setup against a disposable backend. Reconciliation writes are disabled by default. Keep the same session secret and persistent reconciliation storage across updates.
+
+For the image-based Compose quick start above, add these entries to the existing `ledgerly` service (merge with its existing environment):
+
+```yaml
+    environment:
+      LEDGERLY_BATCH_PRODUCTION: "${LEDGERLY_BATCH_PRODUCTION:-0}"
+      LEDGERLY_BATCH_DIRECTORY: /app/reconciliation
+      LEDGERLY_BATCH_CHECKPOINT_DIRECTORY: /app/reconciliation-checkpoint
+      LEDGERLY_BATCH_STORE_ID: ${LEDGERLY_BATCH_STORE_ID:?Set a stable UUID v4}
+      LEDGERLY_BATCH_STORE_SECRET: ${LEDGERLY_BATCH_STORE_SECRET:?Set a private store secret}
+    volumes:
+      - reconciliation:/app/reconciliation
+      - reconciliation-checkpoint:/app/reconciliation-checkpoint
+```
+
+Add these top-level named volumes (outside `services`):
+
+```yaml
+volumes:
+  reconciliation:
+  reconciliation-checkpoint:
+```
+
+In the same private `.env`, set `LEDGERLY_BATCH_PRODUCTION=0`, a fresh lowercase UUID v4 for `LEDGERLY_BATCH_STORE_ID` and a distinct private 64-character lowercase hexadecimal `LEDGERLY_BATCH_STORE_SECRET` (use the secret-generation instructions above, not the session secret). Keep these values stable. With all Ledgerly workers using this store stopped, provision **only new, empty volumes**, once:
+
+```sh
+docker compose stop ledgerly
+docker compose run --rm --no-deps ledgerly node /app/provision-reconciliation-store.mjs
+```
+
+Require `PASS: reconciliation store provisioned` before changing `LEDGERLY_BATCH_PRODUCTION=1` in `.env` and running `docker compose up -d --force-recreate ledgerly`. If provisioning fails, stop; never retry over a partial store or replace existing evidence. Source-based installations can use the supplied `docker-compose.reconciliation.yml` overlay with `docker-compose.prod.yml` and the same provisioning procedure.
+
+Use fresh review and explicit confirmation; recorded Undo applies to verified Ledgerly operations, not arbitrary historical reconciliation. Batches are non-atomic, and independent Firefly writers are not locked by Ledgerly. Keep the evidence and checkpoint volumes and private configuration backed up; never delete volumes or reset an uncertain operation. Read the [backup and recovery policy](docs/M3.5-PRODUCTION-RECONCILIATION.md) before enabling writes. For unsupported transactions or nonzero statement differences, use native Firefly reconciliation.
 
 ## Advanced setup and documentation
 
@@ -279,7 +317,7 @@ npm run --prefix e2e test
 
 For live account regression, see [the disposable integration harness](integration/README.md) and run `npm run --prefix e2e test:accounts` after setting up its isolated backend. Do not use a personal or development Firefly instance.
 
-**v1.2.0 verification:** live disposable Firefly III 6.7.8 probes cover transaction metadata, foreign amounts, links, goal events, search and selected expense counterparty updates. See [release notes](RELEASE-NOTES.md), [release checklist](RELEASE-CHECKLIST.md) and [parity ledger](docs/PARITY-LEDGER.md) for the tested scope and outstanding checks. These checks do not establish full Firefly parity or cross-browser compatibility.
+**v1.3.0 verification:** live disposable Firefly III 6.7.8 tests cover the previous transaction contracts plus 12 representative PHP/USD reconciliation cases, minimum mutation payloads, authenticated browser Apply and recorded Undo after restart, and controlled lost-response recovery with competing Ledgerly workers. See [release notes](RELEASE-NOTES.md), [release checklist](RELEASE-CHECKLIST.md) and [parity ledger](docs/PARITY-LEDGER.md) for the tested scope and outstanding checks. These checks do not establish full Firefly parity or cross-browser compatibility.
 
 </details>
 
@@ -293,12 +331,13 @@ For live account regression, see [the disposable integration harness](integratio
 - Date handling is standardized across the reviewed frontend paths, with compatibility workarounds for endpoint-specific date ranges. Live coverage remains limited to tested timezone and date configurations.
 - The mobile budget-month layout fix passed fixture Chromium tests at 320, 375, 390, 768 and 1440 pixels in both themes. No new Lighthouse measurement was made for the final v1.1.0 release candidate; prior mobile performance was below target.
 - Firefly III handles accounting, exchange-rate administration, recurrence execution, backups and restore. Imports use the separately installed Data Importer.
-- Automated budget setup/rollover, reconciliation, receipt attachments and full transaction export remain outside the current scope. Report CSV export is supported.
+- Automated budget setup/rollover, receipt attachments and full transaction export remain outside the current scope. Report CSV export is supported.
+- Reconciliation writes are opt-in and limited to eligible ordinary PHP/USD deposits, withdrawals and same-currency transfers, including supported split groups. Null titles, linked or allocated entries, foreign amounts, attachments and other unverified shapes are blocked. Correction creation and arbitrary Undo are not supported; use native Firefly III. Firefly has no established conditional-write contract, and Ledgerly cannot guarantee atomicity or exclude external writers.
 - Foreign amounts on ordinary income/expenses can be added and edited for supported two-decimal currencies; saved foreign pairs cannot be removed or switched to a different currency.
 - Goal linking is limited to eligible single same-currency transfers. Goal-linked transfers are read-only in Ledgerly; link notes can be set on creation but not edited.
 - Advanced search uses reviewed operators and local filtering of returned journals; it cannot recover records omitted by Firefly. Saved filters are browser-local, unencrypted and connection-specific. Cloning excludes existing identifiers and allocations.
 - Bulk operations are bounded, confirmed and non-atomic; the unrestricted native account-wide move endpoint is not exposed.
-- Native-UI parity comparison, reconciliation, converted-mode contract verification and new Lighthouse measurements remain future work.
+- Full native-UI parity and converted-mode contract verification remain future work. Current synthetic closed-panel Lighthouse medians are 100/77 for transactions (desktop/mobile) and 99/66 for account detail; the mobile variability exception is accepted for this release. The final 90+ performance goal remains outstanding.
 - Chromium E2E results do not establish full cross-browser compatibility or backend accounting correctness.
 
 ## About, license and contributions

@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {differingFields,endpointDates,readOnlyFetch,validateFailedResume,safeReason} from './reconciliation-confirm-diagnostic-core.mjs';
+const scope={run:'b00d461d3b82',journal:'332',sibling:'333'};
+const fixture=()=>{const before={target:{attributes:{transactions:[{transaction_journal_id:'332',reconciled:false},{transaction_journal_id:'333',reconciled:false}]}}};return {kind:'M3.2e resumed disposable guarded browser apply',version:'6.7.8',scope,run:scope.run,checkpoint:'compare-selected-flag-only',passed:false,browserPassed:false,reservationVerified:false,evidencePreserved:true,originalFixturePreserved:true,setup:[],before,after:structuredClone(before)};};
+test('reports only changed endpoint field paths',()=>assert.deepEqual(differingFields([{attributes:{current_balance_date:'a',current_balance:'100'}}],[{attributes:{current_balance_date:'b',current_balance:'100'}}]),['0.attributes.current_balance_date']));
+test('reports amount changes and missing fields',()=>assert.deepEqual(differingFields({amount:'1',x:1},{amount:'2'}),['amount','x']));
+test('ignores key order',()=>assert.deepEqual(differingFields({a:1,b:2},{b:2,a:1}),[]));
+test('redacts arbitrary keys and date values',()=>{assert.deepEqual(differingFields({'secret token':1},{}),['[other]']);assert.deepEqual(endpointDates([{id:'411',attributes:{current_balance_date:'secret'}}]),[{id:'411',currentBalanceDate:null}]);});
+test('valid date retained',()=>assert.equal(endpointDates([{id:'411',attributes:{current_balance_date:'2026-12-02T21:08:56+08:00'}}])[0].currentBalanceDate,'2026-12-02T21:08:56+08:00'));
+test('GET transport permits only exact relay',async()=>{let calls=0;const f=readOnlyFetch('http://127.0.0.1:1234/api',async()=>{calls++;});await f(new Request('http://127.0.0.1:1234/api/v1/accounts/412'));assert.throws(()=>f(new Request('http://127.0.0.1:1234/api/v1/accounts/412',{method:'PUT'})));assert.throws(()=>f(new Request('http://localhost:18080/api/v1/accounts/412')));assert.equal(calls,1);});
+test('rejects non-loopback relay',()=>assert.throws(()=>readOnlyFetch('https://example.com/api')));
+test('accepts preserved failed resume only',()=>{validateFailedResume(fixture(),scope);const f=fixture();f.after.target.attributes.transactions[0].reconciled=true;assert.throws(()=>validateFailedResume(f,scope));});
+test('rejects wrong scope and successful attempt',()=>{const f=fixture();f.passed=true;assert.throws(()=>validateFailedResume(f,scope));assert.throws(()=>validateFailedResume(fixture(),{...scope,journal:'999'}));});
+test('reason allowlist excludes raw errors',()=>{assert.equal(safeReason('stale-detail'),'stale-detail');assert.equal(safeReason('secret token'),null);});

@@ -18,6 +18,7 @@
 scripts/**
 !scripts/check-user-copy.mjs
 !scripts/collect-license-notices.mjs
+!scripts/provision-reconciliation-store.mjs
 !LICENSE
 !COPYRIGHT.md
 !THIRD-PARTY-NOTICES.md

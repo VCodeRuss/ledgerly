@@ -6,6 +6,8 @@ import { allowedOperation, apiError, forward, normalizedPath, safeResponse } fro
 
 import { validProxyQuery } from "@/lib/firefly/proxy-input";
 
+import { productionBatchConfig, productionBatchRequested, withLedgerlyMutationLock } from "@/lib/firefly/reconciliation-production-config";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
@@ -30,6 +32,13 @@ async function handle(request: Request, context: Context) {
   catch { return apiError("Ledgerly session configuration is incomplete.", 503); }
   if (!session) return apiError("Connect to Firefly III first.", 401);
   if (!allowedOperation(path, request.method)) return apiError("API operation is not exposed by Ledgerly.", 404);
+  if (request.method !== "GET" && productionBatchRequested()) {
+    try {
+      const config = productionBatchConfig(), authenticated = session;
+      if (authenticated.base !== config.base) return apiError("Invalid connection.",403);
+      return await withLedgerlyMutationLock(config.store.directory,()=>forward(request,path,authenticated));
+    } catch { return apiError("Another financial operation is active or reconciliation storage is unavailable.",409); }
+  }
   return forward(request, path, session);
 }
 export const GET = handle;

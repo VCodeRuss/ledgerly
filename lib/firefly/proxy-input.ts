@@ -77,7 +77,7 @@ function bodyPolicy(path: string[], method: string): Check | undefined {
 const pageKeys = ["page","limit"];
 const rangeKeys = ["start","end"];
 function readKeys(path: string[]): string[] {
-  if (path[0] === "accounts") return path.length === 1 ? [...pageKeys,"type","active","date"] : path.length === 2 ? ["date"] : [...pageKeys,...rangeKeys];
+  if (path[0] === "accounts") return path.length === 1 ? [...pageKeys,"type","active","date"] : path.length === 2 ? ["date"] : path.length === 3 && path[2] === "transactions" ? [...pageKeys,...rangeKeys,"type"] : [];
   if (path[0] === "search") return path[1] === "accounts" ? [...pageKeys,"query","field","type"] : [...pageKeys,"query"];
   if (path[0] === "autocomplete") return ["query","limit"];
   if (path[0] === "summary" || path[0] === "insight") return rangeKeys;
