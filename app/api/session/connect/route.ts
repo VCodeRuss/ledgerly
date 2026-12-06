@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { allowedHost, appOrigin, ConnectionError, envCredentials, resolveBase, sameOrigin, validToken } from "@/lib/firefly/config";
+import { allowedHost, appOriginFor, ConnectionError, envCredentials, resolveBase, sameOrigin, validToken } from "@/lib/firefly/config";
 import { assertSessionConfigured, seal } from "@/lib/firefly/session-crypto";
 import { cookieName, cookieOptions } from "@/lib/firefly/session";
 import { validateConnection } from "@/lib/firefly/connection";
@@ -7,8 +7,8 @@ import { apiError } from "@/lib/firefly/proxy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-function back(error?: string) {
-  const url = new URL("/", appOrigin());
+function back(request: Request, error?: string) {
+  const url = new URL("/", appOriginFor(request));
   if (error) { url.searchParams.set("error", error); url.searchParams.set("change", "1"); }
   const response = NextResponse.redirect(url, 303);
   response.headers.set("Cache-Control", "no-store");
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return apiError("Invalid form encoding.", 415);
     // Small native form only; never serialize or log the submitted token.
     const reader = request.body?.getReader();
-    if (!reader) return back("invalid_token");
+    if (!reader) return back(request, "invalid_token");
     let size = 0;
     let raw = "";
     const decoder = new TextDecoder();
@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     const form = new URLSearchParams(raw);
     const base = resolveBase(form.get("url") || "");
     const token = (form.get("token") || "").trim();
-    if (!validToken(token)) return back("invalid_token");
+    if (!validToken(token)) return back(request, "invalid_token");
     await validateConnection({ base, token });
-    const response = back();
+    const response = back(request);
     response.cookies.set(cookieName(), seal({ base, token }), cookieOptions());
     return response;
-  } catch (error) { return back(error instanceof ConnectionError ? error.code : "server_error"); }
+  } catch (error) { return back(request, error instanceof ConnectionError ? error.code : "server_error"); }
 }
