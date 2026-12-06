@@ -20,7 +20,7 @@ export async function saveTransaction(v:EditorForm,accounts:Account[],original?:
     for(const s of v.splits){
       const ids=[s.assetId,...(v.type==="transfer"?[s.counterparty]:[])];
       for(const id of ids){const before=accounts.find(a=>a.id===id),after=fresh.accounts.find(a=>a.id===id);if(!before||!after||after.active===false||accountGroup(after.type)!=="asset"||after.currency.code!==before.currency.code||after.currency.decimalPlaces!==before.currency.decimalPlaces)throw new Error("A selected account changed. Reopen the clone before saving.");}
-      if(v.type!=="transfer"){
+      if(v.type!=="transfer"&&s.counterparty){
         const kind=v.type==="deposit"?"revenue":"expense";
         const before=accounts.filter(a=>a.name===s.counterparty&&accountGroup(a.type)===kind);
         const after=fresh.accounts.filter(a=>a.name===s.counterparty&&accountGroup(a.type)===kind);

@@ -17,6 +17,10 @@ export function accountGroup(type: string): AccountType | null {
   if (type === "expense" || type === "revenue") return type;
   return null;
 }
+// Firefly III keeps one cash account; the accounts list reports it as "cash" and the transactions endpoint as "Cash account".
+export function isCashAccount(type: string | null | undefined): boolean {
+  return type === "cash" || type === "Cash account";
+}
 export function groupAccounts(items: Account[]) {
   return accountTypes.map(type => {
     const grouped = items.filter(item => accountGroup(item.type) === type);

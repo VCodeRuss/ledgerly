@@ -7,7 +7,7 @@ import type { components } from "./generated/schema";
 import type { Account, Transaction, Category, Currency } from "./mappers";
 import { mapTransaction } from "./mappers";
 import { decimalString, compareDecimal } from "../money/decimal";
-import { accountGroup, localDay } from "./accounts-model";
+import { accountGroup, isCashAccount, localDay } from "./accounts-model";
 import { searchQuery, type Filters } from "./transactions-model";
 import type { Page } from "./mappers/read";
 import { transferAmountError } from "./transfer-model";
@@ -15,7 +15,7 @@ import { AUTO_SUBSCRIPTION, validSubscriptionChoice, explicitSubscriptionChoice,
 
 const positive = z.string().trim().regex(/^\d+(?:\.\d+)?$/, "Enter a decimal amount without commas.").refine(v => /^\d+(?:\.\d+)?$/.test(v) && compareDecimal(v,"0") > 0, "Enter an amount greater than zero.");
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.").refine(v => { const d = new Date(`${v}T12:00:00Z`); return !isNaN(d.getTime()) && d.toISOString().slice(0,10) === v; }, "Choose a valid date.");
-export const editorSchema = z.object({ type: z.enum(["withdrawal","deposit","transfer"]), title:z.string().trim().max(1000), goalId:z.string().optional(), splits:z.array(z.object({ amount:positive, description:z.string().trim().min(1,"Enter a description.").max(1000), date:day, assetId:z.string().min(1,"Choose an account."), counterparty:z.string().trim().min(1,"Choose or enter the other account.").max(255), category:z.string().trim().max(255), budgetId:z.string().regex(/^(?:[1-9]\d*)?$/,"Choose a budget."), tags:z.array(z.string().min(1).max(255)), notes:z.string(), internal_reference:z.string(), external_id:z.string(), external_url:z.string(), interest_date:z.string(), book_date:z.string(), process_date:z.string(), due_date:z.string(), payment_date:z.string(), invoice_date:z.string(), foreignAmount:z.string(), foreignCode:z.string(), subscriptionId:z.string().refine(validSubscriptionChoice,"Choose a subscription.") })).min(1).max(50) }).superRefine((v,ctx)=>{if(v.splits.length>1&&!v.title)ctx.addIssue({code:"custom",path:["title"],message:"Enter a title for the split group."});});
+export const editorSchema = z.object({ type: z.enum(["withdrawal","deposit","transfer"]), title:z.string().trim().max(1000), goalId:z.string().optional(), splits:z.array(z.object({ amount:positive, description:z.string().trim().min(1,"Enter a description.").max(1000), date:day, assetId:z.string().min(1,"Choose an account."), counterparty:z.string().trim().max(255), category:z.string().trim().max(255), budgetId:z.string().regex(/^(?:[1-9]\d*)?$/,"Choose a budget."), tags:z.array(z.string().min(1).max(255)), notes:z.string(), internal_reference:z.string(), external_id:z.string(), external_url:z.string(), interest_date:z.string(), book_date:z.string(), process_date:z.string(), due_date:z.string(), payment_date:z.string(), invoice_date:z.string(), foreignAmount:z.string(), foreignCode:z.string(), subscriptionId:z.string().refine(validSubscriptionChoice,"Choose a subscription.") })).min(1).max(50) }).superRefine((v,ctx)=>{if(v.splits.length>1&&!v.title)ctx.addIssue({code:"custom",path:["title"],message:"Enter a title for the split group."});});
 export type EditorForm = z.infer<typeof editorSchema>;
 export type EditorSplit = EditorForm["splits"][number];
 export type TxKind = EditorForm["type"];
@@ -36,7 +36,7 @@ export function editableAmount(value: string, decimalPlaces: number | null): str
   const digits = fraction.replace(/0+$/, "").padEnd(places, "0");
   return digits ? `${whole}.${digits}` : whole;
 }
-export function formFromGroup(group:Transaction):EditorForm {if(!canEdit(group))throw new Error("This group requires the original Firefly III editor.");return {type:group.splits[0].type as TxKind,title:group.title??"",splits:group.splits.map(s=>({amount:editableAmount(s.amount,s.currency.decimalPlaces),description:s.description,date:s.date.slice(0,10),assetId:(s.type==="deposit"?s.destination.id:s.source.id)??"",counterparty:(s.type==="transfer"?s.destination.id:s.type==="deposit"?s.source.name:s.destination.name)??"",category:s.category.name??"",budgetId:s.budget.id??"",tags:[...s.tags],notes:s.notes??"",...referenceForm(s.references),foreignAmount:editableAmount(s.foreignAmount??"",s.foreignCurrency.decimalPlaces),foreignCode:s.type==="transfer"?"":s.foreignCurrency.code??"",subscriptionId:s.subscription.id??""}))};}
+export function formFromGroup(group:Transaction):EditorForm {if(!canEdit(group))throw new Error("This group requires the original Firefly III editor.");return {type:group.splits[0].type as TxKind,title:group.title??"",splits:group.splits.map(s=>({amount:editableAmount(s.amount,s.currency.decimalPlaces),description:s.description,date:s.date.slice(0,10),assetId:(s.type==="deposit"?s.destination.id:s.source.id)??"",counterparty:s.type==="transfer"?s.destination.id??"":s.type==="deposit"?(isCashAccount(s.sourceType)?"":s.source.name??""):(isCashAccount(s.destinationType)?"":s.destination.name??""),category:s.category.name??"",budgetId:s.budget.id??"",tags:[...s.tags],notes:s.notes??"",...referenceForm(s.references),foreignAmount:editableAmount(s.foreignAmount??"",s.foreignCurrency.decimalPlaces),foreignCode:s.type==="transfer"?"":s.foreignCurrency.code??"",subscriptionId:s.subscription.id??""}))};}
 /** Build a new, unlinked draft; never reuse IDs or external references. */
 export function cloneForm(group:Transaction, accounts:Account[], currencies:Currency[], date=localDay()):EditorForm {
   if(!canEdit(group,accounts))throw new Error("This transaction cannot be cloned here.");
@@ -44,8 +44,9 @@ export function cloneForm(group:Transaction, accounts:Account[], currencies:Curr
   for(const s of group.splits){
     const asset=active.find(a=>a.id===(s.type==="deposit"?s.destination.id:s.source.id)&&accountGroup(a.type)==="asset");
     const peer=s.type==="deposit"?s.source:s.destination;
-    const others=active.filter(a=>s.type==="transfer"?a.id===peer.id&&accountGroup(a.type)==="asset":a.name===peer.name&&accountGroup(a.type)===(s.type==="deposit"?"revenue":"expense"));
-    if(!asset||asset.currency.code!==s.currency.code||others.length!==1||others[0].id!==peer.id)throw new Error("A source account is unavailable or ambiguous. Review this transaction in Firefly III.");
+    const cashPeer=s.type!=="transfer"&&isCashAccount(s.type==="deposit"?s.sourceType:s.destinationType);
+    const others=cashPeer?[]:active.filter(a=>s.type==="transfer"?a.id===peer.id&&accountGroup(a.type)==="asset":a.name===peer.name&&accountGroup(a.type)===(s.type==="deposit"?"revenue":"expense"));
+    if(!asset||asset.currency.code!==s.currency.code||!cashPeer&&(others.length!==1||others[0].id!==peer.id))throw new Error("A source account is unavailable or ambiguous. Review this transaction in Firefly III.");
     if(s.type==="transfer"&&others[0].currency.code!==(s.foreignCurrency.code??s.currency.code))throw new Error("The transfer currency no longer matches its accounts.");
   }
   const draft=formFromGroup(group);
@@ -54,7 +55,7 @@ export function cloneForm(group:Transaction, accounts:Account[], currencies:Curr
   createBody(parsed,active,currencies); // apply existing amount, foreign currency and split validation
   return parsed;
 }
-export function accountChoices(accounts:Account[],group?:Transaction){const used=new Set(group?.splits.flatMap(s=>[s.source.id,s.destination.id])??[]);return accounts.filter(a=>a.active!==false||used.has(a.id));}
+export function accountChoices(accounts:Account[],group?:Transaction){const used=new Set(group?.splits.flatMap(s=>[s.source.id,s.destination.id])??[]);return accounts.filter(a=>a.active!==false||used.has(a.id)||isCashAccount(a.type));}
 function dateTime(day:string,old?:string){if(old?.slice(0,10)===day)return old; const d=new Date(`${day}T12:00:00`);const offset=-d.getTimezoneOffset();const sign=offset<0?"-":"+";const hours=String(Math.floor(Math.abs(offset)/60)).padStart(2,"0");const mins=String(Math.abs(offset)%60).padStart(2,"0");return `${day}T12:00:00${sign}${hours}:${mins}`;}
 export class EditorFieldError extends Error {constructor(public path:string,message:string){super(message);}}
 type StoreSplit=components["schemas"]["TransactionSplitStore"];
@@ -94,7 +95,13 @@ export function splitBody(v:EditorForm, i:number, accounts:Account[], original?:
       if(v.splits.length>1)return fail("foreignAmount","Cross-currency split transfers require the original Firefly III editor. Use a single transfer here.");
     }
   }
-  const peer=other?{id:other.id}:{name:s.counterparty};
+  // Firefly III records a withdrawal's empty payee and a deposit's empty payer as its cash
+  // account. Send the cash account's id when it is known so the peer is unambiguous on
+  // create and update; the empty name field is the fallback that Firefly III resolves to
+  // the cash account on both.
+  const cashPeer=v.type!=="transfer"&&!s.counterparty;
+  const cash=cashPeer?accounts.find(a=>isCashAccount(a.type)):undefined;
+  const peer=other?{id:other.id}:cash?{id:cash.id}:{name:s.counterparty};
   const source=v.type==="deposit"?peer:{id:asset.id}; const destination=v.type==="deposit"?{id:asset.id}:peer;
   return {type:v.type, date:dateTime(s.date,old?.date), amount:decimalString(s.amount), description:s.description, currency_code:currency,
     ...("id" in source?{source_id:source.id}:{source_name:source.name}), ...("id" in destination?{destination_id:destination.id}:{destination_name:destination.name}),
@@ -117,15 +124,25 @@ export function updateBody(v:EditorForm,accounts:Account[],original:Transaction,
   if(!canEdit(original,accounts)||v.type!==original.splits[0].type||v.splits.length!==original.splits.length)throw new Error("This edit changes the structure of an existing group. Use Firefly III for that operation.");
   return {apply_rules:false,fire_webhooks:true,...(original.title||v.title?{group_title:v.title||null}:{}),transactions:v.splits.map((s,i)=>{
     const old=original.splits[i];const next=splitBody(v,i,accounts,original,currencies);
+    // A cash peer reads as an empty payee or payer in the form. Compare peers by the
+    // resolved ids and names so an unchanged cash peer is not rewritten to "(cash)".
+    const oldPeerId=v.type==="deposit"?old.source.id:old.destination.id;
+    const oldPeerName=v.type==="deposit"?old.source.name:old.destination.name;
+    const oldPeerCash=isCashAccount(v.type==="deposit"?old.sourceType:old.destinationType);
+    const nextPeerId=v.type==="deposit"?next.source_id:next.destination_id;
+    const nextPeerName=v.type==="deposit"?next.source_name:next.destination_name;
+    const peerUnchanged=v.type==="transfer"
+      ?s.counterparty===oldPeerId
+      :s.counterparty===""?oldPeerCash:oldPeerId!==null&&oldPeerId===nextPeerId||oldPeerName!==null&&oldPeerName===nextPeerName;
     const fxChanged=v.type==="transfer"&&!!next.foreign_currency_code&&(compareDecimal(s.amount,old.amount)!==0||old.foreignAmount===null||compareDecimal(s.foreignAmount,old.foreignAmount)!==0||s.assetId!==old.source.id||s.counterparty!==old.destination.id);
     // Send only changed fields; preserve reconciliation, unchanged budget links, subscription links and other metadata.
     return {transaction_journal_id:old.journalId!,...(s.description!==old.description?{description:s.description}:{}),...(s.date!==old.date.slice(0,10)?{date:next.date}:{}),...(compareDecimal(s.amount,old.amount)!==0?{amount:next.amount,...(next.foreign_currency_code?{currency_code:next.currency_code}:{})}:{}),
-      ...(s.assetId!==(v.type==="deposit"?old.destination.id:old.source.id)||s.counterparty!==(v.type==="transfer"?old.destination.id:v.type==="deposit"?old.source.name:old.destination.name)?{source_id:next.source_id,source_name:next.source_name,destination_id:next.destination_id,destination_name:next.destination_name}:{}),
+      ...(s.assetId!==(v.type==="deposit"?old.destination.id:old.source.id)||!peerUnchanged?{source_id:next.source_id,source_name:next.source_name,destination_id:next.destination_id,destination_name:next.destination_name}:{}),
       ...(v.type==="withdrawal"?subscriptionPatch(s.subscriptionId,old.subscription.id):{}),...(s.category!==(old.category.name??"")?{category_name:s.category||null,category_id:null}:{}),...(v.type==="withdrawal"&&s.budgetId!==(old.budget.id??"")?{budget_id:s.budgetId||null}:{}),...(s.notes!==(old.notes??"")?{notes:s.notes||null}:{}),...referencePatch(s,old.references,dateTime),...(JSON.stringify(s.tags)!==JSON.stringify(old.tags)?{tags:s.tags}:{}),...(foreignPairChanged(next,old)?{foreign_amount:next.foreign_amount,foreign_currency_code:next.foreign_currency_code}:{}),...(fxChanged?{amount:next.amount,currency_code:next.currency_code,foreign_amount:next.foreign_amount,foreign_currency_code:next.foreign_currency_code}:{})};
   })};
 }
 export function previewGroup(v:EditorForm,accounts:Account[],categories:Category[],id:string,original?:Transaction,currencies:Currency[]=[]):Transaction {
-  const splits=v.splits.map((s,i)=>{const b=splitBody(v,i,accounts,original,currencies);const old=original?.splits[i];const a=accounts.find(a=>a.id===s.assetId);const src=accounts.find(a=>a.id===b.source_id);const dst=accounts.find(a=>a.id===b.destination_id);const cat=categories.find(c=>c.name===s.category);const originalCurrency=currencies.find(c=>c.code===b.foreign_currency_code)??old?.foreignCurrency;return {transaction_journal_id:old?.journalId??null,type:v.type,date:b.date,description:b.description,amount:b.amount,currency_code:b.currency_code,currency_symbol:a?.currency.symbol,currency_decimal_places:a?.currency.decimalPlaces,foreign_amount:b.foreign_amount??null,foreign_currency_code:b.foreign_currency_code??null,foreign_currency_symbol:v.type==="transfer"?dst?.currency.symbol:originalCurrency?.symbol,foreign_currency_decimal_places:v.type==="transfer"?dst?.currency.decimalPlaces:originalCurrency?.decimalPlaces,source_id:b.source_id,source_name:src?.name??b.source_name,destination_id:b.destination_id,destination_name:dst?.name??b.destination_name,category_id:cat?.id,category_name:s.category||null,budget_id:v.type==="withdrawal"?(s.budgetId||null):old?.budget.id,budget_name:old?.budget.id===s.budgetId?old?.budget.name:null,bill_id:v.type==="withdrawal"?(s.subscriptionId===AUTO_SUBSCRIPTION?null:s.subscriptionId||null):old?.subscription.id,bill_name:old?.subscription.id===s.subscriptionId?old?.subscription.name:null,tags:s.tags,notes:s.notes,...old?.references,...referencePatch(s,old?.references,dateTime),reconciled:false};});
+  const splits=v.splits.map((s,i)=>{const b=splitBody(v,i,accounts,original,currencies);const old=original?.splits[i];const a=accounts.find(a=>a.id===s.assetId);const src=accounts.find(a=>a.id===b.source_id);const dst=accounts.find(a=>a.id===b.destination_id);const cash=accounts.find(a=>isCashAccount(a.type));const cat=categories.find(c=>c.name===s.category);const originalCurrency=currencies.find(c=>c.code===b.foreign_currency_code)??old?.foreignCurrency;return {transaction_journal_id:old?.journalId??null,type:v.type,date:b.date,description:b.description,amount:b.amount,currency_code:b.currency_code,currency_symbol:a?.currency.symbol,currency_decimal_places:a?.currency.decimalPlaces,foreign_amount:b.foreign_amount??null,foreign_currency_code:b.foreign_currency_code??null,foreign_currency_symbol:v.type==="transfer"?dst?.currency.symbol:originalCurrency?.symbol,foreign_currency_decimal_places:v.type==="transfer"?dst?.currency.decimalPlaces:originalCurrency?.decimalPlaces,source_id:b.source_id,source_name:src?.name??(b.source_name??(v.type==="deposit"?cash?.name:undefined)),destination_id:b.destination_id,destination_name:dst?.name??(b.destination_name??(v.type==="withdrawal"?cash?.name:undefined)),category_id:cat?.id,category_name:s.category||null,budget_id:v.type==="withdrawal"?(s.budgetId||null):old?.budget.id,budget_name:old?.budget.id===s.budgetId?old?.budget.name:null,bill_id:v.type==="withdrawal"?(s.subscriptionId===AUTO_SUBSCRIPTION?null:s.subscriptionId||null):old?.subscription.id,bill_name:old?.subscription.id===s.subscriptionId?old?.subscription.name:null,tags:s.tags,notes:s.notes,...old?.references,...referencePatch(s,old?.references,dateTime),reconciled:false};});
   return mapTransaction({type:"transactions",id,attributes:{group_title:v.title||null,transactions:splits}});
 }
 export function optimisticPages(pages:Page<Transaction>[],filters:Filters,id:string,preview:Transaction|null, editing=false) {
