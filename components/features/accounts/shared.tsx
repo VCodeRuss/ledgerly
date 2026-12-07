@@ -23,7 +23,7 @@ export function AccountValue({ value, currency, size = "body" }: { value: string
 export function ErrorCard({ error, retry }: { error: Error; retry: () => void }) {
   return <Card role="alert" className="flex items-start gap-3"><IconChip icon={AlertCircle} tone="destructive" /><div className="min-w-0 flex-1"><h2 className="font-semibold">Unable to load data</h2><p className="mt-1 break-words text-sm text-muted-foreground">{userErrorMessage(error)}</p><Button className="mt-3" variant="outline" onClick={retry}>Try again</Button></div></Card>;
 }
-export function ListSkeleton() { return <Card aria-busy="true" aria-label="Loading accounts" className="space-y-5">{[0,1,2].map(i => <div className="flex items-center gap-3" key={i}><Skeleton className="size-10 shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-32 max-w-full" /><Skeleton className="h-3 w-20" /></div><Skeleton className="h-5 w-20" /></div>)}</Card>; }
+export function ListSkeleton() { return <Card role="group" aria-busy="true" aria-label="Loading data" className="space-y-5">{[0,1,2].map(i => <div className="flex items-center gap-3" key={i}><Skeleton className="size-10 shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-32 max-w-full" /><Skeleton className="h-3 w-20" /></div><Skeleton className="h-5 w-20" /></div>)}</Card>; }
 export function More({ hasMore, loading, failed, load }: { hasMore: boolean; loading: boolean; failed: boolean; load: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

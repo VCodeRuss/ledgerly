@@ -1,3 +1,31 @@
+# Ledgerly v1.4.0 — Architectural Vault release checklist
+
+**HOLD — release preparation only, as of 7 December 2026.** No tag, push, public image or personal deployment authorized. Scope: isolated presentation-focused release, including the explicitly authorized removal of unused runtime image optimization, packaging and notices; no new parity closure. Retain all 1,305 open obligations at RC.0b.4k. MASTER-SPEC Revision 3.8 governs; this checklist does not amend it.
+
+## Completed evidence (reuse where inputs remain applicable)
+
+- [x] Isolated candidate derived from reviewed v1.3.0 baseline plus accepted UI changes; no unfinished parity work included.
+- [x] Version metadata synchronized to 1.4.0; app dependency resolutions unchanged.
+- [x] Offline combined unit evidence: 582/582 (567 retained, 15 rerun); 8/8 candidate synthetic browser checks; typecheck, lint, copy, build, static parity and proxy audit passed.
+- [x] Accepted UI-development evidence: 48 Lighthouse audits plus 12 repeats, accessibility 100, maximum CLS 0.005599 and 154 passing contrast observations. Mobile exceptions documented; formal C5 comparability unestablished. No fresh isolated-candidate Lighthouse claim; 90+ target and optimization obligations retained.
+- [x] 18 new synthetic screenshots and all historical README media retained. No new video link required.
+- [x] Candidate and available local-history secret/privacy review completed for the reviewed earlier tree; no unresolved scanner findings after individually reviewed false positives. Review final changed artifacts, not the entire history again without cause.
+- [x] R5 local AMD64 production smoke, Debian OpenSSL remediation and image scans completed; zero detected secrets, zero reported fixable high/critical at that scan. Residual findings remain; not final-image acceptance.
+- [x] Exact upstream license materials retrieved; corrected notice candidate prepared. Debian source metadata 56/56 and upstream locator reachability 32/34 recorded; not full corresponding-source delivery.
+
+## Remaining pre-publication acceptance
+
+- [ ] Verify the native image optimizer is excluded before runtime layers are created. Retain exact upstream notices and reconcile final architecture/version-specific source indexes and maintained source access. Earlier libtiff/Fontconfig locator exceptions were resolved. No legal-clearance claim.
+- [ ] Assess current inherited advisories; assess the announced December 9 Node security release when its details become available (not a prerequisite to this release). Obtain approval for any necessary dependency/base change outside the notice-remediation scope. Record residual risk disposition and owner acceptance; no blanket vulnerability waiver.
+- [ ] Verify the final candidate and image with proportionate checks based on actual changed inputs; retain earlier applicable evidence. Confirm image contents, non-root production, secret/privacy checks and relevant security findings. Reconcile retained performance evidence/accepted exceptions; perform targeted additional verification only where required by changed inputs or master. Do not claim final performance or full parity closure.
+- [ ] Recheck authoritative Firefly III stable version and relevant changelog/schema per MASTER-SPEC compatibility gate. Earlier Tier 0 attempt against 6.7.15 blocked by candidate schema availability; retain blocker if still unresolved, no re-pin or new compatibility claim. Any required live disposable checks require separate owner authorization. Never access personal backend.
+- [ ] Reconcile final README, changelog, release notes and exact public file inventory with actual final image and source evidence. Confirm remote refs and tag absence; obtain explicit owner acceptance and separate publication approval. No blanket staging or moving existing release tags.
+- [ ] Coordinate source availability with binary distribution. Inspect actual GHCR manifest/digest and relevant platform evidence; AMD64 local smoke is not a published-image or ARM64 runtime test. Record untested architectures and any separately authorized disposable install/restart verification. Publish matching release notes; personal upgrade is separate.
+
+See [release notes](RELEASE-NOTES.md) and [third-party notices](THIRD-PARTY-NOTICES.md). Historical checklists below are retained as evidence, not current v1.4.0 gate wording.
+
+---
+
 # Ledgerly v1.2.0 release checklist
 
 ## Candidate evidence

@@ -29,3 +29,7 @@ docker buildx imagetools inspect ghcr.io/vcoderuss/ledgerly:1.2.0
 The manifest should contain `linux/amd64` and `linux/arm64` (it may also contain attestation manifests). Follow the README from an empty directory to test connection and restart against a disposable Firefly III installation. Create a GitHub Release for the same tag with the changelog entry once the installation works.
 
 Keep source, build instructions and third-party notices available for the matching image revision. See [third-party notices](THIRD-PARTY-NOTICES.md). Update dependencies and rebuild new releases when relevant security fixes become available.
+
+## v1.4.0 verified-image promotion exception
+
+The automatic tag workflow intentionally skips `v1.4.0`. For this release the maintainer builds each Linux platform from the isolated, manifest-pinned final candidate, verifies the exact local image IDs and source inventories, and only after explicit owner publication approval pushes those two images and creates the multi-platform version/minor/latest manifest from their registry manifest digests. Do not rebuild the images as part of tagging, or move a published version tag. Publish the matching source revision and platform-specific `SOURCE-PACKAGES.json` records with the release, preserve source access for distributed covered components, and verify the registry manifests and image config digests. Disclose that ARM64 execution on an emulated host is not native ARM64 hardware testing. The normal tag workflow remains unchanged for other versions.

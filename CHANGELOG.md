@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0 — Architectural Vault
+
+- Packaging: disable the unused Next.js image optimization endpoint and exclude Sharp/libvips native runtime packages; no new dependencies or accounting functionality. Retain upstream notices and per-image source indexes.
+
+
+### Changed
+
+- Architectural Vault visual identity with coordinated light and dark palettes, subtle surface separation and compact desktop density.
+- Unified dashboard hierarchy for native-currency balances and existing cash-flow data, with clearer loading and unavailable states.
+- Continuous Ledger transaction presentation and refined account register and detail layouts.
+- Custom static Ledgerly brand mark, navigation and account glyphs, favicon, and Vault Entry connection screen.
+- Existing authentication, financial calculations, API permissions and mutation safeguards retained; no new accounting features or dependencies.
+
+### Verification and limitations
+
+Firefly III 6.7.8 remains the tested backend baseline from v1.3.0; the supported REST contract and existing reconciliation restrictions are unchanged. Full Firefly III parity is not claimed. The separate development parity ledger retains 1,305 open obligations at RC.0b.4k; this UI-only release closes none of them. The isolated release candidate passed offline regression checks. Firefly III 6.7.8 remains the only tested backend baseline; the Tier 0 comparison against 6.7.15 was blocked by unavailable authoritative candidate schema. No re-pin or newer-version support claim. Final image and publication acceptance remain pending.
+
+Retained UI-development production fixture Lighthouse medians (desktop/mobile, light then dark): dashboard 100/82 and 100/80; transactions 100/83 and 100/83; account detail 99/72 and 99/74; account register 100/95 and 100/91. Mobile repeats: dashboard 82/84 (light/dark), account detail light 70, account register dark 92. All 60 audits reported accessibility 100; 154 current targeted contrast measurements passed. These measurements are from the accepted combined development source, not a fresh run on the isolated release candidate. Mobile performance exceptions were accepted for release preparation; formal C5 comparability is not established and the 90+ performance target and optimization obligations remain open. Static glyphs ship; optional glyph motion is deferred.
+
+The candidate passed combined unit evidence (582/582), eight synthetic browser scenarios, and offline build and static parity checks. Packaging notice corrections are prepared; final security, corresponding-source delivery, image verification and publication acceptance remain pending. See [release notes](RELEASE-NOTES.md) for evidence and limitations.
+
 ## 1.3.0 — Reconciliation update
 
 ### Added

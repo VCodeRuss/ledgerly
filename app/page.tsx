@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { LedgerlyMark, LedgerlyWordmark } from "@/components/ui/ledgerly-brand";
 import { credentials } from "@/lib/firefly/session";
 import { TESTED_VERSION, errorMessages, envCredentials, publicBase, type ErrorCode } from "@/lib/firefly/config";
 import { validateConnection, type ConnectionInfo } from "@/lib/firefly/connection";
@@ -37,34 +38,34 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
   if ((demo || connected) && !error && query.change !== "1" && query.connection !== "1") redirect("/dashboard");
   const showForm = !demo && !managed && (!connected || query.change === "1");
   return (
-    <main className="grid min-h-dvh place-items-center px-5 py-12 sm:px-8">
-      <section className="w-full max-w-[440px]" aria-labelledby="page-title">
-        <div className="mb-8 flex items-center gap-3">
-          <div aria-hidden="true" className="h-1 w-8 rounded-full bg-primary" />
-          <span className="text-sm font-semibold tracking-tight">Ledgerly</span>
+    <main className="grid min-h-dvh place-items-center px-4 py-8 sm:px-8 sm:py-12">
+      <section className="w-full max-w-[440px] after:mx-auto after:mt-6 after:block after:h-1.5 after:w-24 after:border-y after:border-border" aria-labelledby="page-title">
+        <div className="mb-7 flex flex-col items-center gap-3 text-center sm:mb-8">
+          <span className="grid size-12 shrink-0 place-items-center"><LedgerlyMark className="size-10" /></span>
+          <LedgerlyWordmark />
         </div>
-        <Card className="p-6 sm:p-8">
-          <p className="mb-3 text-xs font-medium text-muted-foreground">{demo ? "Demo mode" : "Firefly III connection"}</p>
-          <h1 id="page-title" className="text-[28px] leading-tight font-semibold tracking-tight">{demo ? "Explore Ledgerly" : connected && !showForm ? "You’re connected" : "Connect to Firefly III"}</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">{demo ? "Explore with sample data. No personal records are used." : connected && !showForm ? "Your accounts are ready to view." : "Enter your Firefly III address and Personal Access Token. Your token is stored securely."}</p>
+        <Card className="border-t-[var(--ledgerly-seam)] bg-[var(--connection-surface)] p-5 shadow-none sm:p-8">
+          <p className="mb-2 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">{demo ? "Demo mode" : "Firefly III connection"}</p>
+          <h1 id="page-title" className="text-2xl leading-tight font-semibold tracking-tight sm:text-[28px]">{demo ? "Explore Ledgerly" : connected && !showForm ? "You’re connected" : "Connect to Firefly III"}</h1>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{demo ? "Explore with sample data. No personal records are used." : connected && !showForm ? "Your accounts are ready to view." : "Enter your Firefly III address and Personal Access Token. Your token is stored securely."}</p>
           {error && <p role="alert" className="mt-5 rounded-lg border border-[var(--connection-error)] px-3 py-3 text-sm leading-5 text-[var(--connection-error)]">{error}</p>}
-          {demo && <div className="mt-6 rounded-lg border border-border p-4 text-sm text-muted-foreground">Read-only demo</div>}
-          {info && !showForm && <dl className="mt-6 space-y-4 rounded-lg border border-border p-4 text-sm">
+          {demo && <div className="mt-5 rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground">Read-only demo</div>}
+          {info && !showForm && <dl className="mt-5 space-y-3 rounded-lg border border-border bg-background p-4 text-sm">
             <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Status</dt><dd className="font-medium text-[var(--connection-success)]">Connected</dd></div>
-            <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Server</dt><dd className="break-all font-medium">{defaultUrl}</dd></div>
+            <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Server</dt><dd className="min-w-0 break-all font-medium text-end">{defaultUrl}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Firefly III</dt><dd className="font-medium">{info.version}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Authentication</dt><dd className="font-medium">{managed ? "Environment" : "Secure session"}</dd></div>
           </dl>}
           {info?.warning && <p role="status" className="mt-4 text-sm text-[var(--connection-warning)]">Connected: Firefly III {info.version}. Tested: Firefly III {TESTED_VERSION}. Some features may not work.</p>}
-          {showForm && <form className="mt-6 grid gap-5" method="post" action="/api/session/connect">
+          {showForm && <form className="mt-5 grid gap-4 border-t border-border pt-5" method="post" action="/api/session/connect">
             <div className="grid gap-2">
               <label htmlFor="url" className="text-sm font-medium">Firefly III URL</label>
-              <Input id="url" name="url" type="url" defaultValue={defaultUrl} required maxLength={1024} spellCheck={false} />
+              <Input className="bg-background" id="url" name="url" type="url" defaultValue={defaultUrl} required maxLength={1024} spellCheck={false} />
               <p className="text-xs leading-5 text-muted-foreground">Enter the Firefly III home address, without /api/v1.</p>
             </div>
             <div className="grid gap-2">
               <label htmlFor="token" className="text-sm font-medium">Personal Access Token</label>
-              <Input id="token" name="token" type="password" autoComplete="off" required maxLength={3000} placeholder="Paste your token" />
+              <Input className="bg-background" id="token" name="token" type="password" autoComplete="off" required maxLength={3000} placeholder="Paste your token" />
               <p className="text-xs leading-5 text-muted-foreground">Create one under Profile → OAuth in Firefly III.</p>
             </div>
             <Button type="submit">Connect</Button>
@@ -72,7 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
           </form>}
           {(demo || (connected && !showForm)) && <div className="mt-5"><Link href="/dashboard" className={buttonVariants({ className: "w-full" })}>Open Ledgerly</Link></div>}
           {managed && <p className="mt-5 text-xs leading-5 text-muted-foreground">Change FIREFLY_URL or FIREFLY_TOKEN in your Ledgerly environment, then restart Ledgerly to update the connection.</p>}
-          {!demo && !managed && hasSession && <div className="mt-6 flex flex-wrap gap-2">
+          {!demo && !managed && hasSession && <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-5">
             {!showForm && <Link className={secondaryStyle} href="/?change=1">Change connection</Link>}
             <form method="post" action="/api/session/disconnect"><Button variant="outline" type="submit">Disconnect</Button></form>
           </div>}

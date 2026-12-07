@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   publish:
-    if: github.repository == 'VCodeRuss/ledgerly'
+    # v1.4.0 uses explicitly approved promotion of locally verified platform images.
+    if: github.repository == 'VCodeRuss/ledgerly' && github.ref_name != 'v1.4.0'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tagged source

@@ -10,7 +10,60 @@ Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a c
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/VCodeRuss/ledgerly/releases) · [Docker package](https://github.com/VCodeRuss/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/VCodeRuss/ledgerly/issues)
 
+## v1.4.0 — Architectural Vault
+
+A presentation-focused update: unified dashboard, Continuous Ledger transaction layout, compact account screens, custom static branding and redesigned Firefly III connection screen. Existing accounting and security behavior is retained. The unused Next.js image optimizer is disabled and its native runtime packages are excluded from the Docker images. See [release notes](RELEASE-NOTES.md) for scope, retained evidence and limitations.
+
+## Screenshots — Architectural Vault
+
+[![Ledgerly v1.4.0 Architectural Vault dashboard in dark mode](docs/screenshots/v1.4.0/dashboard-desktop-dark.png)](docs/screenshots/v1.4.0/dashboard-desktop-dark.png)
+
+*Ledgerly v1.4.0, using fictional demo data. Select a screenshot to view it at full size.*
+
+| Light dashboard | Continuous Ledger |
+| --- | --- |
+| [![Light dashboard](docs/screenshots/v1.4.0/dashboard-desktop-light.png)](docs/screenshots/v1.4.0/dashboard-desktop-light.png) | [![Continuous Ledger transactions in dark mode](docs/screenshots/v1.4.0/transactions-desktop-dark.png)](docs/screenshots/v1.4.0/transactions-desktop-dark.png) |
+| **Account detail** | **Vault Entry** |
+| [![Account detail in dark mode](docs/screenshots/v1.4.0/account-detail-desktop-dark.png)](docs/screenshots/v1.4.0/account-detail-desktop-dark.png) | [![Vault Entry in dark mode](docs/screenshots/v1.4.0/vault-entry-desktop-dark.png)](docs/screenshots/v1.4.0/vault-entry-desktop-dark.png) |
+
+### Mobile experience
+
+<p align="center">
+  <a href="docs/screenshots/v1.4.0/dashboard-mobile-dark.png"><img src="docs/screenshots/v1.4.0/dashboard-mobile-dark.png" width="30%" alt="Mobile dashboard in dark mode"></a>
+  <a href="docs/screenshots/v1.4.0/transactions-mobile-dark.png"><img src="docs/screenshots/v1.4.0/transactions-mobile-dark.png" width="30%" alt="Mobile transaction filters in dark mode"></a>
+  <a href="docs/screenshots/v1.4.0/account-detail-mobile-dark.png"><img src="docs/screenshots/v1.4.0/account-detail-mobile-dark.png" width="30%" alt="Mobile account detail in dark mode"></a>
+</p>
+
+<details>
+<summary>Complete v1.4.0 screenshot gallery (18 views)</summary>
+
+**Desktop**
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Dashboard | [![Dashboard, desktop, light mode](docs/screenshots/v1.4.0/dashboard-desktop-light.png)](docs/screenshots/v1.4.0/dashboard-desktop-light.png) | [![Dashboard, desktop, dark mode](docs/screenshots/v1.4.0/dashboard-desktop-dark.png)](docs/screenshots/v1.4.0/dashboard-desktop-dark.png) |
+| Transactions | [![Transactions, desktop, light mode](docs/screenshots/v1.4.0/transactions-desktop-light.png)](docs/screenshots/v1.4.0/transactions-desktop-light.png) | [![Transactions, desktop, dark mode](docs/screenshots/v1.4.0/transactions-desktop-dark.png)](docs/screenshots/v1.4.0/transactions-desktop-dark.png) |
+| Account detail | [![Account detail, desktop, light mode](docs/screenshots/v1.4.0/account-detail-desktop-light.png)](docs/screenshots/v1.4.0/account-detail-desktop-light.png) | [![Account detail, desktop, dark mode](docs/screenshots/v1.4.0/account-detail-desktop-dark.png)](docs/screenshots/v1.4.0/account-detail-desktop-dark.png) |
+| Account register | [![Account register, desktop, light mode](docs/screenshots/v1.4.0/account-register-desktop-light.png)](docs/screenshots/v1.4.0/account-register-desktop-light.png) | [![Account register, desktop, dark mode](docs/screenshots/v1.4.0/account-register-desktop-dark.png)](docs/screenshots/v1.4.0/account-register-desktop-dark.png) |
+| Vault entry | [![Vault entry, desktop, light mode](docs/screenshots/v1.4.0/vault-entry-desktop-light.png)](docs/screenshots/v1.4.0/vault-entry-desktop-light.png) | [![Vault entry, desktop, dark mode](docs/screenshots/v1.4.0/vault-entry-desktop-dark.png)](docs/screenshots/v1.4.0/vault-entry-desktop-dark.png) |
+
+**Mobile**
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Dashboard | [![Dashboard, mobile, light mode](docs/screenshots/v1.4.0/dashboard-mobile-light.png)](docs/screenshots/v1.4.0/dashboard-mobile-light.png) | [![Dashboard, mobile, dark mode](docs/screenshots/v1.4.0/dashboard-mobile-dark.png)](docs/screenshots/v1.4.0/dashboard-mobile-dark.png) |
+| Transactions | [![Transactions, mobile, light mode](docs/screenshots/v1.4.0/transactions-mobile-light.png)](docs/screenshots/v1.4.0/transactions-mobile-light.png) | [![Transactions, mobile, dark mode](docs/screenshots/v1.4.0/transactions-mobile-dark.png)](docs/screenshots/v1.4.0/transactions-mobile-dark.png) |
+| Account detail | [![Account detail, mobile, light mode](docs/screenshots/v1.4.0/account-detail-mobile-light.png)](docs/screenshots/v1.4.0/account-detail-mobile-light.png) | [![Account detail, mobile, dark mode](docs/screenshots/v1.4.0/account-detail-mobile-dark.png)](docs/screenshots/v1.4.0/account-detail-mobile-dark.png) |
+| Vault entry | [![Vault entry, mobile, light mode](docs/screenshots/v1.4.0/vault-entry-mobile-light.png)](docs/screenshots/v1.4.0/vault-entry-mobile-light.png) | [![Vault entry, mobile, dark mode](docs/screenshots/v1.4.0/vault-entry-mobile-dark.png)](docs/screenshots/v1.4.0/vault-entry-mobile-dark.png) |
+
+</details>
+
 ## Product Demo
+
+The screenshot gallery above is the visual walkthrough for this release.
+
+<details>
+<summary>Historical product demonstration (v1.2.0)</summary>
 
 Explore Ledgerly v1.2.0 through an automated product walkthrough recorded with Playwright using synthetic financial data.
 
@@ -20,7 +73,10 @@ Explore Ledgerly v1.2.0 through an automated product walkthrough recorded with P
 
 No installation required to view the demo.
 
-## Screenshots
+</details>
+
+<details>
+<summary>Historical screenshots (earlier interface)</summary>
 
 | Light mode | Dark mode |
 | --- | --- |
@@ -35,11 +91,15 @@ No installation required to view the demo.
 
 </details>
 
-All screenshots use fictional demo data.
+All screenshots use fictional demo data and show the earlier interface, not the v1.4.0 redesign.
+
+</details>
 
 ## Quick start with Docker
 
 You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64.
+
+Use the v1.4.0 image below only after its publication.
 
 ### 1. Create `compose.yaml`
 
@@ -48,7 +108,7 @@ In a new, empty directory, save this file:
 ```yaml
 services:
   ledgerly:
-    image: ghcr.io/vcoderuss/ledgerly:1.3.0
+    image: ghcr.io/vcoderuss/ledgerly:1.4.0
     init: true
     restart: unless-stopped
     security_opt:
@@ -317,9 +377,11 @@ npm run --prefix e2e test
 
 For live account regression, see [the disposable integration harness](integration/README.md) and run `npm run --prefix e2e test:accounts` after setting up its isolated backend. Do not use a personal or development Firefly instance.
 
-**v1.3.0 verification:** live disposable Firefly III 6.7.8 tests cover the previous transaction contracts plus 12 representative PHP/USD reconciliation cases, minimum mutation payloads, authenticated browser Apply and recorded Undo after restart, and controlled lost-response recovery with competing Ledgerly workers. See [release notes](RELEASE-NOTES.md), [release checklist](RELEASE-CHECKLIST.md) and [parity ledger](docs/PARITY-LEDGER.md) for the tested scope and outstanding checks. These checks do not establish full Firefly parity or cross-browser compatibility.
+**v1.3.0 verification:** live disposable Firefly III 6.7.8 tests cover the previous transaction contracts plus 12 representative PHP/USD reconciliation cases, minimum mutation payloads, authenticated browser Apply and recorded Undo after restart, and controlled lost-response recovery with competing Ledgerly workers. See the historical v1.3.0 entry in the [changelog](CHANGELOG.md), [release checklist](RELEASE-CHECKLIST.md) and [parity ledger](docs/PARITY-LEDGER.md) for the tested scope and outstanding checks. These checks do not establish full Firefly parity or cross-browser compatibility.
 
 </details>
+
+**v1.4.0 preparation:** Firefly III 6.7.8 remains the tested backend baseline from v1.3.0; the supported REST contract and existing reconciliation restrictions are unchanged. Full Firefly III parity is not claimed. The separate development parity ledger retains 1,305 open obligations at RC.0b.4k; this UI-only release closes none of them. The isolated release candidate passed offline regression checks. Firefly III 6.7.8 remains the only tested backend baseline; the Tier 0 comparison against 6.7.15 was blocked by unavailable authoritative candidate schema. No re-pin or newer-version support claim. Final image and publication acceptance remain pending. Retained UI evidence, mobile performance exceptions, security and packaging limitations are documented in [release notes](RELEASE-NOTES.md). See [third-party notices](THIRD-PARTY-NOTICES.md) for runtime licensing and source access information.
 
 ## Known limitations
 
@@ -337,7 +399,7 @@ For live account regression, see [the disposable integration harness](integratio
 - Goal linking is limited to eligible single same-currency transfers. Goal-linked transfers are read-only in Ledgerly; link notes can be set on creation but not edited.
 - Advanced search uses reviewed operators and local filtering of returned journals; it cannot recover records omitted by Firefly. Saved filters are browser-local, unencrypted and connection-specific. Cloning excludes existing identifiers and allocations.
 - Bulk operations are bounded, confirmed and non-atomic; the unrestricted native account-wide move endpoint is not exposed.
-- Full native-UI parity and converted-mode contract verification remain future work. Current synthetic closed-panel Lighthouse medians are 100/77 for transactions (desktop/mobile) and 99/66 for account detail; the mobile variability exception is accepted for this release. The final 90+ performance goal remains outstanding.
+- Full native-UI parity and converted-mode contract verification remain future work. Historical v1.3.0 synthetic closed-panel Lighthouse medians were 100/77 for transactions (desktop/mobile) and 99/66 for account detail. The v1.4.0 UI-development mobile exceptions, outstanding C5 comparability and final 90+ target are described in [release notes](RELEASE-NOTES.md).
 - Chromium E2E results do not establish full cross-browser compatibility or backend accounting correctness.
 
 ## About, license and contributions

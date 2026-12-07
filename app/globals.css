@@ -30,75 +30,87 @@
 }
 :root, [data-theme="light"] {
   color-scheme: light;
-  --background: #f8f9fc;
-  --foreground: #171923;
+  --background: #f2f3f1;
+  --foreground: #202428;
   --card: #ffffff;
-  --muted: #eef0f5;
-  --muted-foreground: #53596a;
-  --border: #dfe2ea;
-  --input: #858b9b;
-  --primary: #4f46e5;
+  --muted: #e8ebe9;
+  --muted-foreground: #535e65;
+  --border: #cdd2d2;
+  --input: #757e84;
+  --primary: #25292d;
   --primary-foreground: #ffffff;
-  --ring: #4f46e5;
-  --accent: #eeedff;
-  --accent-foreground: #4338ca;
-  --success: #126c4c;
-  --success-surface: #e5f4eb;
-  --destructive: #a72d43;
-  --destructive-surface: #fce9ed;
-  --warning: #80500a;
+  --ring: #46525e;
+  --accent: #e2e6e7;
+  --accent-foreground: #343e48;
+  --success: #286849;
+  --success-surface: #e5f2e9;
+  --destructive: #a23e42;
+  --destructive-surface: #fae9e9;
+  --warning: #795012;
   --warning-surface: #fff1d7;
-  --card-shadow: 0 2px 8px rgb(23 25 35 / 0.035);
-  --overlay: rgb(12 14 20 / 0.48);
+  --card-shadow: 0 1px 2px rgb(32 36 40 / 0.025);
+  --overlay: rgb(12 14 16 / 0.48);
+  --ledgerly-balance-start: #ffffff;
+  --ledgerly-balance-end: #e8ebe9;
+  --ledgerly-seam: #687682;
+  --ledgerly-total-rule: #939da5;
 }
 /* A separate palette, not a filter or inversion. The same tokens work in scoped previews. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --background: #101116;
-    --foreground: #f4f5f9;
-    --card: #1a1c24;
-    --muted: #242733;
-    --muted-foreground: #a0a5b5;
-    --border: #30333e;
-    --input: #777d90;
-    --primary: #a5b4fc;
-    --primary-foreground: #101116;
-    --ring: #a5b4fc;
-    --accent: #292c49;
-    --accent-foreground: #c1c9ff;
-    --success: #86d7b1;
-    --success-surface: #20392f;
-    --destructive: #f6a4af;
-    --destructive-surface: #402630;
-    --warning: #f2c17d;
+    --background: #0e1012;
+    --foreground: #f0f2f4;
+    --card: #1c1f22;
+    --muted: #292d31;
+    --muted-foreground: #adb6c0;
+    --border: #3d434a;
+    --input: #838e99;
+    --primary: #dce2e8;
+    --primary-foreground: #15181b;
+    --ring: #bdc8d4;
+    --accent: #30363c;
+    --accent-foreground: #d0d9e3;
+    --success: #8dc5a5;
+    --success-surface: #23382e;
+    --destructive: #df9696;
+    --destructive-surface: #412c30;
+    --warning: #ceb27b;
     --warning-surface: #3b3021;
-    --card-shadow: 0 2px 8px rgb(0 0 0 / 0.10);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
     --overlay: rgb(0 0 0 / 0.64);
+    --ledgerly-balance-start: #2a2e33;
+    --ledgerly-balance-end: #191c20;
+    --ledgerly-seam: #c4ced9;
+    --ledgerly-total-rule: #68727d;
   }
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #101116;
-  --foreground: #f4f5f9;
-  --card: #1a1c24;
-  --muted: #242733;
-  --muted-foreground: #a0a5b5;
-  --border: #30333e;
-  --input: #777d90;
-  --primary: #a5b4fc;
-  --primary-foreground: #101116;
-  --ring: #a5b4fc;
-  --accent: #292c49;
-  --accent-foreground: #c1c9ff;
-  --success: #86d7b1;
-  --success-surface: #20392f;
-  --destructive: #f6a4af;
-  --destructive-surface: #402630;
-  --warning: #f2c17d;
+  --background: #0e1012;
+  --foreground: #f0f2f4;
+  --card: #1c1f22;
+  --muted: #292d31;
+  --muted-foreground: #adb6c0;
+  --border: #3d434a;
+  --input: #838e99;
+  --primary: #dce2e8;
+  --primary-foreground: #15181b;
+  --ring: #bdc8d4;
+  --accent: #30363c;
+  --accent-foreground: #d0d9e3;
+  --success: #8dc5a5;
+  --success-surface: #23382e;
+  --destructive: #df9696;
+  --destructive-surface: #412c30;
+  --warning: #ceb27b;
   --warning-surface: #3b3021;
-  --card-shadow: 0 2px 8px rgb(0 0 0 / 0.10);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   --overlay: rgb(0 0 0 / 0.64);
+  --ledgerly-balance-start: #2a2e33;
+  --ledgerly-balance-end: #191c20;
+  --ledgerly-seam: #c4ced9;
+  --ledgerly-total-rule: #68727d;
 }
 /* Keep the T0.3 connection screen compatible with the new tokens. */
 :root, [data-theme] {
@@ -185,4 +197,429 @@ html { scroll-padding-top: calc(var(--ledgerly-header-height, 0px) + 12px); }
 @media (forced-colors: active) {
   .ledgerly-nav-link[aria-current] { outline: 1px solid Highlight; }
   :focus-visible { outline-color: Highlight; }
+}
+
+/* Architectural Precision: reserved for native dashboard totals.
+   No animation, texture, clipping of content or new layout container. */
+.ledgerly-balance-signature {
+  position: relative;
+  background: linear-gradient(155deg, var(--ledgerly-balance-start), var(--ledgerly-balance-end));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.ledgerly-balance-signature::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 12px;
+  width: min(72%, 220px);
+  height: 7px;
+  pointer-events: none;
+  background: linear-gradient(to right, var(--ledgerly-seam), transparent);
+  clip-path: polygon(0 0, 42% 0, 47% 5px, 100% 5px, 100% 6px, 46% 6px, 41% 1px, 0 1px);
+}
+.ledgerly-balance-total {
+  padding-block-end: 7px;
+  background-image: linear-gradient(var(--ledgerly-total-rule), var(--ledgerly-total-rule)), linear-gradient(var(--ledgerly-total-rule), var(--ledgerly-total-rule));
+  background-size: 100% 1px;
+  background-position: left bottom, left bottom 3px;
+  background-repeat: no-repeat;
+}
+.ledgerly-balance-placeholder { padding-block-end: 7px; }
+@media (forced-colors: active) {
+  .ledgerly-balance-signature { background: Canvas; box-shadow: none; }
+  .ledgerly-balance-signature::before { display: none; }
+  .ledgerly-balance-total { background-image: none; }
+}
+
+/* Architectural Precision: quiet shell framing, subordinate to dashboard totals.
+   Scope these surfaces to the shell; no new layout tracks or motion. */
+#desktop-sidebar {
+  background: color-mix(in srgb, var(--card) 80%, var(--background));
+}
+.ledgerly-workspace .ledgerly-topbar { background: var(--card); }
+.ledgerly-shell-group {
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+#desktop-sidebar .ledgerly-nav-link[aria-current]::before { border-radius: 1px; }
+.ledgerly-mobile-nav .ledgerly-mobile-link[aria-current] {
+  position: relative;
+  background: var(--accent);
+}
+.ledgerly-mobile-nav .ledgerly-mobile-link[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(50% - 9px);
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--primary);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  #desktop-sidebar, .ledgerly-workspace .ledgerly-topbar { background: Canvas; }
+  .ledgerly-mobile-nav .ledgerly-mobile-link[aria-current] { background: Canvas; }
+  .ledgerly-mobile-nav .ledgerly-mobile-link[aria-current]::after { background: Highlight; }
+  .ledgerly-nav-link[aria-current]:not(:focus-visible),
+  .ledgerly-mobile-link[aria-current]:not(:focus-visible) { outline: 1px solid Highlight; }
+  .ledgerly-nav-link[aria-current]:focus-visible,
+  .ledgerly-mobile-link[aria-current]:focus-visible { outline: 2px solid Highlight; }
+}
+
+/* Vault Ledger: dashboard-only composition. All palette and money semantics remain shared. */
+.ledgerly-vault { container-type: inline-size; }
+.ledgerly-vault .ledgerly-vault-hero {
+  container-type: inline-size;
+  border-radius: 1rem;
+  border-block-start-color: var(--ledgerly-seam);
+  background: linear-gradient(118deg, var(--ledgerly-balance-start), var(--card) 68%);
+}
+.ledgerly-vault-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.ledgerly-vault-balances {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-width: 0;
+  gap: .75rem;
+}
+.ledgerly-vault .ledgerly-vault-balance {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.ledgerly-vault .ledgerly-vault-balance .ledgerly-balance-total [data-slot="money-text"] {
+  font-size: clamp(2.25rem, 5.5cqi, 3.5rem);
+  line-height: 1.16;
+  font-weight: 400;
+  letter-spacing: -.045em;
+}
+.ledgerly-vault .ledgerly-vault-balance-loading { border-radius: 0; }
+.ledgerly-vault-history {
+  min-width: 0;
+  border-block-start: 1px solid var(--border);
+  padding: 1rem .75rem 0;
+}
+.ledgerly-vault-history details { overflow-wrap: anywhere; }
+.ledgerly-vault-history dd { min-width: 0; text-align: end; }
+.ledgerly-vault-cash {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 1rem;
+}
+.ledgerly-vault-cash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--card) 60%, var(--background));
+}
+.ledgerly-vault-cash-cell { padding: 1rem; }
+.ledgerly-vault-cash-cell + .ledgerly-vault-cash-cell { border-block-start: 1px solid var(--border); }
+.ledgerly-vault-cash-cell [data-slot="money-text"] { font-size: clamp(1.25rem, 3cqi, 1.75rem); }
+.ledgerly-vault-lower { grid-template-columns: minmax(0, 1fr); }
+.ledgerly-vault-widget { border-radius: .875rem; }
+.ledgerly-vault-widget h2 { font-size: 1.125rem; }
+.ledgerly-vault-transaction > .flex-1 { min-inline-size: min(7rem, 100%); }
+.ledgerly-vault-transaction-amount { margin-inline-start: auto; text-align: end; }
+@container (min-width: 560px) {
+  .ledgerly-vault-cash-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ledgerly-vault-cash-cell + .ledgerly-vault-cash-cell { border-block-start: 0; border-inline-start: 1px solid var(--border); }
+}
+@container (min-width: 760px) {
+  .ledgerly-vault-overview:has(> .ledgerly-vault-history) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .ledgerly-vault-history {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
+    padding: 0 .75rem 0 1.5rem;
+  }
+  .ledgerly-vault-lower { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .ledgerly-vault .ledgerly-vault-hero,
+  .ledgerly-vault-cash-grid { background: Canvas; border-color: CanvasText; }
+  .ledgerly-vault-history,
+  .ledgerly-vault-cash,
+  .ledgerly-vault-cash-cell + .ledgerly-vault-cash-cell { border-color: CanvasText; }
+}
+
+/* Vault Ledger R1: no total underline; preserve all currency balances and the native selector. */
+.ledgerly-vault .ledgerly-vault-balance .ledgerly-balance-total {
+  background-image: none;
+}
+.ledgerly-vault .ledgerly-vault-currency-select {
+  border-radius: 9999px;
+}
+.ledgerly-vault .ledgerly-vault-balance-selected [data-slot="badge"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+/* Architectural Vault R4: blended dashboard-only surfaces. No decorative seams,
+   extra shadows, motion or new global palette tokens. */
+.ledgerly-vault .ledgerly-vault-balances {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .875rem;
+  border-radius: .75rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent);
+  padding: clamp(.75rem, 1.8cqi, 1.25rem);
+  background: linear-gradient(151deg, color-mix(in srgb, var(--ledgerly-balance-start) 80%, var(--muted)), color-mix(in srgb, var(--card) 70%, var(--muted)) 65%, color-mix(in srgb, var(--card) 88%, var(--ledgerly-balance-end)));
+}
+.ledgerly-vault .ledgerly-vault-balance { padding: 0; }
+.ledgerly-vault .ledgerly-vault-balance .ledgerly-balance-total {
+  padding-block-end: 0;
+  background-image: none;
+  overflow-wrap: anywhere;
+}
+.ledgerly-vault .ledgerly-vault-balance-main {
+  display: grid;
+  align-content: center;
+  gap: .625rem;
+  min-block-size: 7.5rem;
+}
+.ledgerly-vault .ledgerly-vault-balance-main .ledgerly-balance-total [data-slot="money-text"] {
+  font-size: clamp(1.875rem, 5.1cqi, 3.5rem);
+  font-weight: 400;
+  line-height: 1.12;
+}
+.ledgerly-vault .ledgerly-vault-designation { overflow-wrap: anywhere; }
+.ledgerly-vault .ledgerly-vault-supporting-balances {
+  display: grid;
+  gap: .125rem;
+  min-width: 0;
+  padding: .375rem .75rem;
+  border-radius: .5rem;
+  background: rgb(0 0 0 / .045);
+}
+.ledgerly-vault .ledgerly-vault-balance-secondary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: baseline;
+  gap: .25rem .625rem;
+  padding: .45rem 0;
+}
+.ledgerly-vault .ledgerly-vault-balance-secondary [data-slot="badge"] {
+  background: transparent;
+  padding-inline: 0;
+  color: var(--muted-foreground);
+}
+.ledgerly-vault .ledgerly-vault-balance-secondary .ledgerly-balance-total {
+  min-width: 0;
+  text-align: end;
+}
+.ledgerly-vault .ledgerly-vault-balance-secondary .ledgerly-balance-total [data-slot="money-text"] {
+  font-size: clamp(1.0625rem, 2.1cqi, 1.5rem);
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: -.015em;
+}
+.ledgerly-vault .ledgerly-vault-balance-label .text-muted-foreground,
+.ledgerly-vault .ledgerly-vault-cash .text-muted-foreground,
+.ledgerly-vault .ledgerly-vault-history .text-muted-foreground {
+  color: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
+}
+.ledgerly-vault .ledgerly-vault-metric-currency {
+  font-size: .6875rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  padding: .0625rem .3rem;
+  border-radius: .25rem;
+  overflow-wrap: anywhere;
+}
+.ledgerly-vault .ledgerly-vault-cash-positive .money-text { color: var(--success); }
+.ledgerly-vault .ledgerly-vault-cash { border-block-start: 0; padding-block-start: 0; }
+.ledgerly-vault .ledgerly-vault-history { border: 0; padding: .25rem 0 0; }
+@container (min-width: 760px) {
+  .ledgerly-vault .ledgerly-vault-overview:has(> .ledgerly-vault-history) {
+    align-items: stretch;
+    grid-template-columns: minmax(0, .94fr) minmax(0, 1.18fr);
+    gap: clamp(1rem, 2.2cqi, 1.625rem);
+  }
+  .ledgerly-vault .ledgerly-vault-history { align-self: center; }
+}
+@container (max-width: 320px) {
+  .ledgerly-vault .ledgerly-vault-balance-secondary { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .ledgerly-vault .ledgerly-vault-balance-secondary .ledgerly-balance-total { text-align: start; }
+}
+@media (forced-colors: active) {
+  .ledgerly-vault .ledgerly-vault-balances { background: Canvas; border-color: CanvasText; }
+  .ledgerly-vault .ledgerly-vault-supporting-balances { background: Canvas; }
+  .ledgerly-vault .ledgerly-vault-balance-selected [data-slot="badge"] { outline: 1px solid CanvasText; }
+  .ledgerly-vault .ledgerly-vault-cash-positive .money-text { color: CanvasText; }
+}
+
+/* Continuous Ledger: transaction-list-only presentation. No new global tokens,
+   per-row gradients, shadows, animation or virtualizer changes. */
+.ledgerly-ledger .ledgerly-ledger-controls {
+  background: color-mix(in srgb, var(--card) 78%, var(--ledgerly-balance-start));
+}
+.ledgerly-ledger .ledgerly-ledger-selection {
+  background: color-mix(in srgb, var(--card) 84%, var(--muted));
+}
+.ledgerly-ledger .ledgerly-ledger-book { container-type: inline-size; }
+.ledgerly-ledger .ledgerly-ledger-note { background: var(--card); }
+.ledgerly-ledger .ledgerly-ledger-day {
+  background: color-mix(in srgb, var(--muted) 68%, var(--card));
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.ledgerly-ledger .ledgerly-ledger-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: .5rem 1rem;
+}
+.ledgerly-ledger .ledgerly-ledger-currency {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  max-width: 100%;
+  gap: .75rem;
+}
+.ledgerly-ledger .ledgerly-ledger-currency > span {
+  display: grid;
+  min-width: 0;
+  gap: .125rem;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.ledgerly-ledger .ledgerly-ledger-currency .money-text { font-size: .875rem; }
+.ledgerly-ledger .ledgerly-ledger-in .money-text { color: var(--success); }
+.ledgerly-ledger .ledgerly-ledger-row { flex-wrap: wrap; }
+.ledgerly-ledger .ledgerly-ledger-description {
+  flex: 1 1 7rem;
+  min-width: min(7rem, 100%);
+  overflow-wrap: anywhere;
+}
+.ledgerly-ledger .ledgerly-ledger-amount {
+  flex: 0 1 clamp(7rem, 39%, 13rem);
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ledgerly-ledger .ledgerly-ledger-amount .money-text { font-weight: 600; }
+.ledgerly-ledger .ledgerly-ledger-amount .mt-1.text-xs .money-text {
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.ledgerly-ledger .ledgerly-ledger-income > [data-slot="money-text"] { color: var(--success); }
+.ledgerly-ledger .ledgerly-ledger-item { border-color: color-mix(in srgb, var(--border) 68%, var(--card)); }
+/* Category placement responds to the actual list width, not the viewport.
+   Both existing controls retain their original props and only one is visible. */
+@container (min-width: 680px) {
+  .ledgerly-ledger .ledgerly-ledger-category-compact { display: none; }
+  .ledgerly-ledger .ledgerly-ledger-category-wide { display: block; }
+  .ledgerly-ledger .ledgerly-ledger-row { flex-wrap: nowrap; }
+}
+/* Compact Continuous Ledger: wide fine-pointer desktop only.
+   Keep tablet, touch and narrow-container spacing and controls unchanged. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  @container (min-width: 680px) {
+    .ledgerly-ledger .ledgerly-ledger-row { padding-block: .625rem; }
+    .ledgerly-ledger .ledgerly-ledger-day { padding-block: .5rem; }
+  }
+}
+/* Let an exact monetary value occupy a full flex line when needed.
+   Keep ordinary rows compact; never truncate or scale down the digits. */
+@container (width < 680px) {
+  .ledgerly-ledger .ledgerly-ledger-amount {
+    flex: 0 0 auto;
+    min-width: min(7rem, 100%);
+    max-width: 100%;
+  }
+}
+@container (max-width: 420px) {
+  .ledgerly-ledger .ledgerly-ledger-totals { width: 100%; justify-content: flex-start; }
+  .ledgerly-ledger .ledgerly-ledger-currency { width: 100%; }
+  .ledgerly-ledger .ledgerly-ledger-currency > span:first-child { text-align: start; }
+}
+@media (forced-colors: active) {
+  .ledgerly-ledger .ledgerly-ledger-controls,
+  .ledgerly-ledger .ledgerly-ledger-selection,
+  .ledgerly-ledger .ledgerly-ledger-day { background: Canvas; }
+  .ledgerly-ledger .ledgerly-ledger-item { border-color: CanvasText; }
+  .ledgerly-ledger .ledgerly-ledger-in .money-text,
+  .ledgerly-ledger .ledgerly-ledger-income > [data-slot="money-text"] { color: CanvasText; }
+}
+
+/* Account Register: account-screen presentation only; preserve shared rows,
+   exact money text, disclosure, ordering, and all data/interaction behavior. */
+.ledgerly-account-register .ledgerly-account-controls,
+.ledgerly-account-detail .ledgerly-account-inset {
+  background: color-mix(in srgb, var(--card) 80%, var(--muted));
+}
+.ledgerly-account-register .ledgerly-account-book:empty { display: none; }
+.ledgerly-account-register .ledgerly-account-group { background: transparent; }
+.ledgerly-account-register .ledgerly-account-group + .ledgerly-account-group { border-block-start: 1px solid var(--border); }
+.ledgerly-account-register .ledgerly-account-group-heading {
+  background: color-mix(in srgb, var(--muted) 65%, var(--card));
+}
+.ledgerly-account-register .ledgerly-account-group:first-child .ledgerly-account-group-heading { border-start-start-radius: .7rem; border-start-end-radius: .7rem; }
+.ledgerly-account-register .ledgerly-account-row {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, .85fr) auto;
+  min-block-size: 3.5rem;
+}
+.ledgerly-account-register .ledgerly-account-name,
+.ledgerly-account-register .ledgerly-account-amount { overflow-wrap: anywhere; }
+.ledgerly-account-register .ledgerly-account-amount .money-text { font-weight: 600; }
+.ledgerly-account-detail .ledgerly-account-balance {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ledgerly-balance-start) 70%, var(--card)), var(--card) 46%);
+}
+.ledgerly-account-detail .ledgerly-account-balance > [data-slot="money-text"] { font-weight: 400; }
+.ledgerly-account-detail .ledgerly-account-metadata > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ledgerly-account-detail .ledgerly-account-metadata dd {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ledgerly-account-detail .ledgerly-account-metadata > div.flex > dd { text-align: end; }
+.ledgerly-account-detail .ledgerly-account-chart-range > div,
+.ledgerly-account-detail .ledgerly-account-exact dd { min-width: 0; overflow-wrap: anywhere; }
+.ledgerly-account-detail .ledgerly-account-activity-row > [data-slot="money-text"] { margin-inline-start: auto; }
+.ledgerly-account-detail .ledgerly-account-exact summary { min-block-size: 2.75rem; }
+@media (max-width: 639px) {
+  .ledgerly-account-register .ledgerly-account-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-block-size: 4rem;
+  }
+  .ledgerly-account-register .ledgerly-account-row > [data-slot="icon-chip"] { grid-column: 1; grid-row: 1 / span 2; }
+  .ledgerly-account-register .ledgerly-account-name { grid-column: 2; grid-row: 1; }
+  .ledgerly-account-register .ledgerly-account-amount { grid-column: 2; grid-row: 2; }
+  .ledgerly-account-register .ledgerly-account-chevron { grid-column: 3; grid-row: 1 / span 2; }
+}
+@media (forced-colors: active) {
+  .ledgerly-account-register .ledgerly-account-controls,
+  .ledgerly-account-register .ledgerly-account-group-heading,
+  .ledgerly-account-detail .ledgerly-account-inset,
+  .ledgerly-account-detail .ledgerly-account-balance { background: Canvas; }
+}
+
+/* Ledgerly static identity; motion remains separately gated. */
+.ledgerly-wordmark {
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: .16em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .ledgerly-wordmark { font-size: .875rem; letter-spacing: .18em; }
 }
