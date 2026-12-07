@@ -3,6 +3,7 @@ import fixtures from "../mocks/fixtures.json";
 import { mapTransaction } from "../lib/firefly/mappers";
 import { changeTransaction } from "../lib/firefly/transactions-api";
 import { metadataBody } from "../lib/firefly/transactions-model";
+import { splitAccountName } from "../lib/firefly/transaction-status";
 const api = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() }));
 vi.mock("../lib/firefly/client", () => ({ createFireflyClient: () => api }));
 const raw=fixtures.transactions[0];
@@ -25,5 +26,13 @@ describe("transaction read-only safeguards",()=>{
   it("does not build metadata mutations for a group with a reconciled sibling",()=>{
     const g={...sample,title:"Group",splits:[sample.splits[0],{...sample.splits[0],journalId:"999",reconciled:true}]};
     expect(()=>metadataBody(g,{kind:"category",categoryId:"1",journalId:sample.splits[0].journalId!})).toThrow(/Reconciled/);
+  });
+  it("shows (cash) for the cash account's stored name",()=>{
+    expect(splitAccountName(sample.splits[0],"destination")).toBe(sample.splits[0].destination.name);
+    const rawCash={...raw,attributes:{...raw.attributes,transactions:raw.attributes.transactions.map(s=>({...s,destination_type:"Cash account",destination_name:"Cash account"}))}};
+    const cash=mapTransaction(rawCash);
+    expect(cash.splits[0].destination.name).toBe("Cash account");
+    expect(splitAccountName(cash.splits[0],"destination")).toBe("(cash)");
+    expect(splitAccountName(cash.splits[0],"source")).toBe(cash.splits[0].source.name);
   });
 });
