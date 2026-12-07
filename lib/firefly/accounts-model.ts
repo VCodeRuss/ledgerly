@@ -27,7 +27,7 @@ export function cashAccount(accounts: Account[]): Account | undefined {
 }
 export function groupAccounts(items: Account[]) {
   return accountTypes.map(type => {
-    const grouped = items.filter(item => accountGroup(item.type) === type);
+    const grouped = items.filter(item => accountGroup(item.type) === type && !(type === "asset" && isCashAccount(item.type)));
     return { type, items: type === "asset" || type === "liability" ? grouped.sort(compareAccountOrder) : grouped };
   });
 }

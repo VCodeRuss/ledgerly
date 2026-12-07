@@ -1,6 +1,6 @@
 import type { Account, Transaction } from "./mappers";
 import type { components } from "./generated/schema";
-import { accountGroup, isLiabilityDirection } from "./accounts-model";
+import { accountGroup, isCashAccount, isLiabilityDirection } from "./accounts-model";
 import { compareDecimal, decimalString } from "../money/decimal";
 import { transferAmountError } from "./transfer-model";
 
@@ -12,7 +12,7 @@ export function actionsFor(account: Account): LiabilityAction[] {
   return account.liabilityDirection === "debit" ? ["borrow", "repay"] : ["lend", "receive"];
 }
 export function eligibleLiabilityAsset(liability: Account, asset: Account) {
-  return accountGroup(asset.type) === "asset" && asset.active === true && asset.id !== liability.id && !!liability.currency.code && asset.currency.code === liability.currency.code && asset.currency.decimalPlaces === liability.currency.decimalPlaces;
+  return accountGroup(asset.type) === "asset" && !isCashAccount(asset.type) && asset.active === true && asset.id !== liability.id && !!liability.currency.code && asset.currency.code === liability.currency.code && asset.currency.decimalPlaces === liability.currency.decimalPlaces;
 }
 export function movementError(liability: Account, asset: Account | undefined, form: LiabilityMovement): string | null {
   if (!actionsFor(liability).includes(form.action)) return "This action is not available for the current liability direction or status.";

@@ -170,6 +170,11 @@ describe("M1.4 native account order and status", () => {
     expect(groupAccounts(rows)[1].items.map(a=>a.id)).toEqual(["4","5"]);
     expect(rows.map(a=>a.id)).toEqual(["2","1","3","4","5"]);
   });
+  it("drops the cash account from the grouped lists like Firefly III", () => {
+    const cash=sample("6",0,"cash");
+    expect(groupAccounts([sample("1",0),cash])[0].items.map(a=>a.id)).toEqual(["1"]);
+    expect(groupAccounts([cash])[0].items).toEqual([]);
+  });
   it("only offers native positions in active compatible accounts", () => {
     const a=sample("1",1), b=sample("2",0), c=sample("3",10,"asset",false), d=sample("4",2,"expense"), e=sample("5",null), f=sample("6",3,"cash");
     expect(accountOrderOptions(a,[a,b,c,d,e,f]).map(p=>p.value)).toEqual([0,1]);
