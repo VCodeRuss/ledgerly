@@ -21,6 +21,10 @@ export function accountGroup(type: string): AccountType | null {
 export function isCashAccount(type: string | null | undefined): boolean {
   return type === "cash" || type === "Cash account";
 }
+// Prefer Firefly III's canonical "Cash account" when several cash accounts exist.
+export function cashAccount(accounts: Account[]): Account | undefined {
+  return accounts.find(a => isCashAccount(a.type) && a.name === "Cash account") ?? accounts.find(a => isCashAccount(a.type));
+}
 export function groupAccounts(items: Account[]) {
   return accountTypes.map(type => {
     const grouped = items.filter(item => accountGroup(item.type) === type);

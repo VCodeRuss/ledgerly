@@ -7,7 +7,7 @@ import type { components } from "./generated/schema";
 import type { Account, Transaction, Category, Currency } from "./mappers";
 import { mapTransaction } from "./mappers";
 import { decimalString, compareDecimal } from "../money/decimal";
-import { accountGroup, isCashAccount, localDay } from "./accounts-model";
+import { accountGroup, cashAccount, isCashAccount, localDay } from "./accounts-model";
 import { searchQuery, type Filters } from "./transactions-model";
 import type { Page } from "./mappers/read";
 import { transferAmountError } from "./transfer-model";
@@ -100,7 +100,7 @@ export function splitBody(v:EditorForm, i:number, accounts:Account[], original?:
   // create and update; the empty name field is the fallback that Firefly III resolves to
   // the cash account on both.
   const cashPeer=v.type!=="transfer"&&!s.counterparty;
-  const cash=cashPeer?accounts.find(a=>isCashAccount(a.type)):undefined;
+  const cash=cashPeer?cashAccount(accounts):undefined;
   const peer=other?{id:other.id}:cash?{id:cash.id}:{name:s.counterparty};
   const source=v.type==="deposit"?peer:{id:asset.id}; const destination=v.type==="deposit"?{id:asset.id}:peer;
   return {type:v.type, date:dateTime(s.date,old?.date), amount:decimalString(s.amount), description:s.description, currency_code:currency,
@@ -142,7 +142,7 @@ export function updateBody(v:EditorForm,accounts:Account[],original:Transaction,
   })};
 }
 export function previewGroup(v:EditorForm,accounts:Account[],categories:Category[],id:string,original?:Transaction,currencies:Currency[]=[]):Transaction {
-  const splits=v.splits.map((s,i)=>{const b=splitBody(v,i,accounts,original,currencies);const old=original?.splits[i];const a=accounts.find(a=>a.id===s.assetId);const src=accounts.find(a=>a.id===b.source_id);const dst=accounts.find(a=>a.id===b.destination_id);const cash=accounts.find(a=>isCashAccount(a.type));const cat=categories.find(c=>c.name===s.category);const originalCurrency=currencies.find(c=>c.code===b.foreign_currency_code)??old?.foreignCurrency;return {transaction_journal_id:old?.journalId??null,type:v.type,date:b.date,description:b.description,amount:b.amount,currency_code:b.currency_code,currency_symbol:a?.currency.symbol,currency_decimal_places:a?.currency.decimalPlaces,foreign_amount:b.foreign_amount??null,foreign_currency_code:b.foreign_currency_code??null,foreign_currency_symbol:v.type==="transfer"?dst?.currency.symbol:originalCurrency?.symbol,foreign_currency_decimal_places:v.type==="transfer"?dst?.currency.decimalPlaces:originalCurrency?.decimalPlaces,source_id:b.source_id,source_name:src?.name??(b.source_name??(v.type==="deposit"?cash?.name:undefined)),destination_id:b.destination_id,destination_name:dst?.name??(b.destination_name??(v.type==="withdrawal"?cash?.name:undefined)),category_id:cat?.id,category_name:s.category||null,budget_id:v.type==="withdrawal"?(s.budgetId||null):old?.budget.id,budget_name:old?.budget.id===s.budgetId?old?.budget.name:null,bill_id:v.type==="withdrawal"?(s.subscriptionId===AUTO_SUBSCRIPTION?null:s.subscriptionId||null):old?.subscription.id,bill_name:old?.subscription.id===s.subscriptionId?old?.subscription.name:null,tags:s.tags,notes:s.notes,...old?.references,...referencePatch(s,old?.references,dateTime),reconciled:false};});
+  const splits=v.splits.map((s,i)=>{const b=splitBody(v,i,accounts,original,currencies);const old=original?.splits[i];const a=accounts.find(a=>a.id===s.assetId);const src=accounts.find(a=>a.id===b.source_id);const dst=accounts.find(a=>a.id===b.destination_id);const cash=cashAccount(accounts);const cat=categories.find(c=>c.name===s.category);const originalCurrency=currencies.find(c=>c.code===b.foreign_currency_code)??old?.foreignCurrency;return {transaction_journal_id:old?.journalId??null,type:v.type,date:b.date,description:b.description,amount:b.amount,currency_code:b.currency_code,currency_symbol:a?.currency.symbol,currency_decimal_places:a?.currency.decimalPlaces,foreign_amount:b.foreign_amount??null,foreign_currency_code:b.foreign_currency_code??null,foreign_currency_symbol:v.type==="transfer"?dst?.currency.symbol:originalCurrency?.symbol,foreign_currency_decimal_places:v.type==="transfer"?dst?.currency.decimalPlaces:originalCurrency?.decimalPlaces,source_id:b.source_id,source_name:src?.name??(b.source_name??(v.type==="deposit"?cash?.name:undefined)),destination_id:b.destination_id,destination_name:dst?.name??(b.destination_name??(v.type==="withdrawal"?cash?.name:undefined)),category_id:cat?.id,category_name:s.category||null,budget_id:v.type==="withdrawal"?(s.budgetId||null):old?.budget.id,budget_name:old?.budget.id===s.budgetId?old?.budget.name:null,bill_id:v.type==="withdrawal"?(s.subscriptionId===AUTO_SUBSCRIPTION?null:s.subscriptionId||null):old?.subscription.id,bill_name:old?.subscription.id===s.subscriptionId?old?.subscription.name:null,tags:s.tags,notes:s.notes,...old?.references,...referencePatch(s,old?.references,dateTime),reconciled:false};});
   return mapTransaction({type:"transactions",id,attributes:{group_title:v.title||null,transactions:splits}});
 }
 export function optimisticPages(pages:Page<Transaction>[],filters:Filters,id:string,preview:Transaction|null, editing=false) {
