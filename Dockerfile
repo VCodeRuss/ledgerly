@@ -19,8 +19,11 @@ RUN --network=none node scripts/collect-license-notices.mjs /app /app/.release-n
 # Use a clean matching Debian base so npm/Yarn are never included in runtime layers.
 FROM debian:trixie-slim AS runtime
 RUN apt-get update && apt-get upgrade -y && \
-    apt-cache policy libssl3t64 openssl openssl-provider-legacy && \
-    apt-get install -y --no-install-recommends ca-certificates libstdc++6 libatomic1 libssl3t64 openssl openssl-provider-legacy && \
+    apt-cache policy libc6 libc-bin libssl3t64 openssl openssl-provider-legacy && \
+    apt-get install -y --no-install-recommends libc6 libc-bin ca-certificates libstdc++6 libatomic1 libssl3t64 openssl openssl-provider-legacy && \
+    for pkg in libc6 libc-bin; do \
+      dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$pkg")" ge 2.41-12+deb13u6 || exit 1; \
+    done && \
     for pkg in libssl3t64 openssl openssl-provider-legacy; do \
       dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$pkg")" ge 3.5.10-1~deb13u1 || exit 1; \
     done && \
