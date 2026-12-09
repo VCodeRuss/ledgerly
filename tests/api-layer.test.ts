@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/mocks/server";
-import { allowedHost, appOrigin, normalizeBase, resolveBase, sameOrigin } from "@/lib/firefly/config";
+import { allowedHost, appOriginFor, normalizeBase, resolveBase, sameOrigin } from "@/lib/firefly/config";
 import { seal, unseal, sessionMaxAge } from "@/lib/firefly/session-crypto";
 import { validateConnection } from "@/lib/firefly/connection";
 import { allowedOperation, fetchAbout, forward, normalizedPath } from "@/lib/firefly/proxy";
@@ -41,12 +41,22 @@ describe("T0.3 API layer", () => {
     expect(() => normalizeBase("http://localhost:8080/api/v1")).toThrow(/valid Firefly/);
   });
   it("requires the configured browser origin on writes", () => {
-    expect(appOrigin()).toBe("http://localhost:3000");
+    expect(appOriginFor(new Request("http://localhost:3000/", { headers: { Host: "localhost:3000" } }))).toBe("http://localhost:3000");
     expect(allowedHost(new Request("http://localhost:3000/", { headers: { Host: "localhost:3000" } }))).toBe(true);
     expect(allowedHost(new Request("http://localhost:3000/", { headers: { Host: "evil.invalid" } }))).toBe(false);
-    expect(sameOrigin(new Request("http://localhost:3000/api/session/connect", { headers: { Origin: appOrigin() } }))).toBe(true);
-    expect(sameOrigin(new Request("http://localhost:3000/api/session/connect", { headers: { Origin: "http://evil.invalid" } }))).toBe(false);
-    expect(sameOrigin(new Request("http://localhost:3000/api/session/connect"))).toBe(false);
+    expect(sameOrigin(new Request("http://localhost:3000/api/session/connect", { headers: { Host: "localhost:3000", Origin: "http://localhost:3000" } }))).toBe(true);
+    expect(sameOrigin(new Request("http://localhost:3000/api/session/connect", { headers: { Host: "localhost:3000", Origin: "http://evil.invalid" } }))).toBe(false);
+    expect(sameOrigin(new Request("http://localhost:3000/api/session/connect", { headers: { Host: "localhost:3000" } }))).toBe(false);
+  });
+  it("accepts every listed LEDGERLY_ORIGIN with a per-host cross-origin check", () => {
+    vi.stubEnv("LEDGERLY_ORIGIN", "https://ledgerly.example.com,http://localhost:3000");
+    for (const origin of ["https://ledgerly.example.com", "http://localhost:3000"]) {
+      const host = new URL(origin).host;
+      expect(allowedHost(new Request(`${origin}/`, { headers: { Host: host } }))).toBe(true);
+      expect(sameOrigin(new Request(`${origin}/api/session/connect`, { headers: { Host: host, Origin: origin } }))).toBe(true);
+      expect(sameOrigin(new Request(`${origin}/api/session/connect`, { headers: { Host: host, Origin: "http://evil.invalid" } }))).toBe(false);
+    }
+    expect(allowedHost(new Request("https://ledgerly.example.com/", { headers: { Host: "ledgerly.example.com:8443" } }))).toBe(false);
   });
   it("encrypts, authenticates and expires session credentials", () => {
     const now = 1000;

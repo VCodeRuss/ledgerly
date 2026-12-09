@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
-import { appOrigin, envCredentials } from "./config";
+import { allOriginsHttps, envCredentials } from "./config";
 import { unseal, sessionMaxAge } from "./session-crypto";
 
-export function cookieName() { return appOrigin().startsWith("https:") ? "__Host-ledgerly_session" : "ledgerly_session"; }
+export function cookieName() { return allOriginsHttps() ? "__Host-ledgerly_session" : "ledgerly_session"; }
 export function cookieOptions(maxAge = sessionMaxAge) {
-  return { httpOnly: true, sameSite: "strict" as const, secure: appOrigin().startsWith("https:"), path: "/", maxAge };
+  return { httpOnly: true, sameSite: "strict" as const, secure: allOriginsHttps(), path: "/", maxAge };
 }
 export async function credentials() {
   const env = envCredentials();

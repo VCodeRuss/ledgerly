@@ -48,5 +48,5 @@ RUN node --version && \
     mkdir -p /app/.next/cache /app/reconciliation /app/reconciliation-checkpoint && chown node:node /app/.next/cache /app/reconciliation /app/reconciliation-checkpoint && chmod 700 /app/reconciliation /app/reconciliation-checkpoint
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=8s --start-period=30s --retries=3 CMD ["node", "-e", "const http=require('node:http'); const req=http.get({hostname:'127.0.0.1',port:3000,path:'/',headers:{Host:new URL(process.env.LEDGERLY_ORIGIN || 'http://localhost:3000').host}},res=>{res.resume();process.exit(res.statusCode===200?0:1)});req.on('error',()=>process.exit(1));req.setTimeout(5000,()=>{req.destroy();process.exit(1)})"]
+HEALTHCHECK --interval=30s --timeout=8s --start-period=30s --retries=3 CMD ["node", "-e", "const http=require('node:http'); const req=http.get({hostname:'127.0.0.1',port:3000,path:'/',headers:{Host:new URL((process.env.LEDGERLY_ORIGIN || 'http://localhost:3000').split(',')[0].trim()).host}},res=>{res.resume();process.exit(res.statusCode===200?0:1)});req.on('error',()=>process.exit(1));req.setTimeout(5000,()=>{req.destroy();process.exit(1)})"]
 CMD ["node", "server.js"]

@@ -31,21 +31,40 @@ export function resolveBase(input: string): string {
   if (requested !== upstream && requested !== publicBase()) throw new ConnectionError("untrusted_url");
   return upstream;
 }
-export function appOrigin(): string {
-  try {
-    const url = new URL(process.env.LEDGERLY_ORIGIN || "http://localhost:3000");
-    if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) throw new Error();
-    if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) throw new Error();
-    return url.origin;
-  } catch { throw new ConnectionError("configuration"); }
+/**
+ * Multi-origin modification: LEDGERLY_ORIGIN may list several comma-separated
+ * origins (for example an internal and an external https address). Every listed
+ * origin is treated as the app's own: any of its hosts is accepted, and each
+ * cross-origin check compares the browser's Origin header against the origin
+ * that matches the request's Host, so the CSRF protection stays per host.
+ */
+function originList(): string[] {
+  return (process.env.LEDGERLY_ORIGIN || "http://localhost:3000").split(",").map((value) => {
+    try {
+      const url = new URL(value.trim());
+      if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) throw new Error();
+      if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) throw new Error();
+      return url.origin;
+    } catch { throw new ConnectionError("configuration"); }
+  });
+}
+export function allOriginsHttps(): boolean {
+  return originList().every((origin) => origin.startsWith("https:"));
+}
+export function appOriginFor(request: Request): string {
+  const host = request.headers.get("host")?.toLowerCase();
+  const origin = originList().find((value) => new URL(value).host.toLowerCase() === host);
+  if (!origin) throw new ConnectionError("configuration");
+  return origin;
 }
 export function allowedHost(request: Request): boolean {
-  try { return request.headers.get("host")?.toLowerCase() === new URL(appOrigin()).host.toLowerCase(); }
+  try { appOriginFor(request); return true; }
   catch { return false; }
 }
 export function sameOrigin(request: Request): boolean {
-  try { return request.headers.get("origin") === appOrigin() && request.headers.get("sec-fetch-site") !== "cross-site"; }
-  catch { return false; }
+  try {
+    return request.headers.get("origin") === appOriginFor(request) && request.headers.get("sec-fetch-site") !== "cross-site";
+  } catch { return false; }
 }
 export function validToken(token: string): boolean {
   return token.length > 0 && token.length <= 3000 && /^[\x21-\x7e]+$/.test(token);
