@@ -17,9 +17,17 @@ export function accountGroup(type: string): AccountType | null {
   if (type === "expense" || type === "revenue") return type;
   return null;
 }
+// Firefly III keeps one cash account; the accounts list reports it as "cash" and the transactions endpoint as "Cash account".
+export function isCashAccount(type: string | null | undefined): boolean {
+  return type === "cash" || type === "Cash account";
+}
+// Prefer Firefly III's canonical "Cash account" when several cash accounts exist.
+export function cashAccount(accounts: Account[]): Account | undefined {
+  return accounts.find(a => isCashAccount(a.type) && a.name === "Cash account") ?? accounts.find(a => isCashAccount(a.type));
+}
 export function groupAccounts(items: Account[]) {
   return accountTypes.map(type => {
-    const grouped = items.filter(item => accountGroup(item.type) === type);
+    const grouped = items.filter(item => accountGroup(item.type) === type && !(type === "asset" && isCashAccount(item.type)));
     return { type, items: type === "asset" || type === "liability" ? grouped.sort(compareAccountOrder) : grouped };
   });
 }
