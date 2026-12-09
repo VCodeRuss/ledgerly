@@ -1,14 +1,7 @@
 import type { Transaction, TransactionSplit } from "./mappers";
 import { hasUniqueEditIds } from "./edit-preservation";
-import { isCashAccount } from "./accounts-model";
 
 export const ordinaryTransactionType = (type: string) => ["withdrawal", "deposit", "transfer"].includes(type);
-
-// Firefly III's API returns the cash account's stored name; its own interface shows "(cash)".
-export function splitAccountName(split: TransactionSplit, side: "source" | "destination"): string | null {
-  if (isCashAccount(side === "source" ? split.sourceType : split.destinationType)) return "(cash)";
-  return split[side].name ?? null;
-}
 
 // Accept display aliases without granting write eligibility to any of them.
 export function transactionTypeLabel(type: string): string {

@@ -3,7 +3,7 @@ import fixtures from "../mocks/fixtures.json";
 import { mapTransaction } from "../lib/firefly/mappers";
 import { changeTransaction } from "../lib/firefly/transactions-api";
 import { metadataBody } from "../lib/firefly/transactions-model";
-import { splitAccountName } from "../lib/firefly/transaction-status";
+import { splitAccountName } from "../lib/firefly/transaction-display";
 const api = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() }));
 vi.mock("../lib/firefly/client", () => ({ createFireflyClient: () => api }));
 const raw=fixtures.transactions[0];
@@ -34,5 +34,23 @@ describe("transaction read-only safeguards",()=>{
     expect(cash.splits[0].destination.name).toBe("Cash account");
     expect(splitAccountName(cash.splits[0],"destination")).toBe("(cash)");
     expect(splitAccountName(cash.splits[0],"source")).toBe(cash.splits[0].source.name);
+  });
+});
+
+// PR.4a-R2: the label is presentation only; never identify cash by name.
+describe("cash counterparty presentation",()=>{
+  it.each(["cash","Cash account"])("labels both sides by %s type without changing stored identity",type=>{
+    const s=sample.splits[0];
+    const split={...s,sourceType:type,destinationType:type,source:{...s.source,name:"Renamed internal"},destination:{...s.destination,name:"Other stored name"}};
+    expect(splitAccountName(split,"source")).toBe("(cash)");
+    expect(splitAccountName(split,"destination")).toBe("(cash)");
+    expect(split.source.name).toBe("Renamed internal");
+    expect(split.destination.name).toBe("Other stored name");
+  });
+  it("retains ordinary cash wallet and named peers, including missing names",()=>{
+    const s=sample.splits[0];
+    expect(splitAccountName({...s,sourceType:"Asset account",source:{...s.source,name:"Cash wallet"}},"source")).toBe("Cash wallet");
+    expect(splitAccountName({...s,destinationType:"Expense account",destination:{...s.destination,name:"Cash account"}},"destination")).toBe("Cash account");
+    expect(splitAccountName({...s,destinationType:null,destination:{...s.destination,name:null}},"destination")).toBeNull();
   });
 });

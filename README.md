@@ -10,6 +10,12 @@ Ledgerly gives Firefly III a redesigned dashboard, responsive navigation and a c
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE) [Releases](https://github.com/VCodeRuss/ledgerly/releases) · [Docker package](https://github.com/VCodeRuss/ledgerly/pkgs/container/ledgerly) · [Report an issue](https://github.com/VCodeRuss/ledgerly/issues)
 
+## v1.4.1 — Cash accounts and multiple origins (release candidate)
+
+- Explicit cash payer/payee for income and expenses, including cloning and mixed expense splits. Firefly III resolves the internal cash account; it is distinct from an asset cash wallet. Internal cash counterparties are displayed as `(cash)` in transaction entries, recent transactions and subscription history.
+- Multiple configured browser origins, with per-origin CSRF validation and Secure cookies for HTTPS.
+- Contributions from Kevin (PR #1 and PR #2), with maintainer safety corrections. See [release notes](RELEASE-NOTES.md) for scope and verification limits.
+
 ## v1.4.0 — Architectural Vault
 
 A presentation-focused update: unified dashboard, Continuous Ledger transaction layout, compact account screens, custom static branding and redesigned Firefly III connection screen. Existing accounting and security behavior is retained. The unused Next.js image optimizer is disabled and its native runtime packages are excluded from the Docker images. See [release notes](RELEASE-NOTES.md) for scope, retained evidence and limitations.
@@ -99,7 +105,7 @@ All screenshots use fictional demo data and show the earlier interface, not the 
 
 You need Docker with Compose v2, a reachable Firefly III server and a Firefly III Personal Access Token (PAT). No source checkout, Node.js installation or local image build is needed. The image is intended for Linux AMD64 and ARM64.
 
-Use the v1.4.0 image below only after its publication.
+Use the v1.4.1 image below only after its publication; until then retain your existing v1.4.0 deployment.
 
 ### 1. Create `compose.yaml`
 
@@ -108,7 +114,7 @@ In a new, empty directory, save this file:
 ```yaml
 services:
   ledgerly:
-    image: ghcr.io/vcoderuss/ledgerly:1.4.0
+    image: ghcr.io/vcoderuss/ledgerly:1.4.1
     init: true
     restart: unless-stopped
     security_opt:
@@ -266,7 +272,7 @@ Use fresh review and explicit confirmation; recorded Undo applies to verified Le
 
 ### Access from another device or domain
 
-The quick start deliberately publishes only the Ledgerly web port on host loopback. HTTP is allowed for loopback access only. For remote access, use a trusted HTTPS reverse proxy, set `LEDGERLY_ORIGIN` to the exact browser-facing HTTPS origin (including any nonstandard port) and preserve the original Host and Origin headers. Keep Firefly's upstream connection secured as well when it crosses an untrusted network.
+The quick start deliberately publishes only the Ledgerly web port on host loopback. HTTP is allowed for loopback access only. For remote access, use a trusted HTTPS reverse proxy, set `LEDGERLY_ORIGIN` to the exact browser-facing HTTPS origin (including any nonstandard port) and preserve the original Host and Origin headers. Multiple access URLs can be configured as a comma-separated list, e.g. `http://127.0.0.1:3001,https://ledgerly.example.com`. The first entry is used by the container health check. Every request is matched against its own configured Host; cross-origin writes between listed origins remain blocked. Do not configure different schemes for the same normalized host and port. HTTPS keeps its Secure, HttpOnly, SameSite=Strict, host-only `__Host-ledgerly_session` cookie even with HTTP loopback entries present. HTTP loopback retains the original `ledgerly_session` cookie. Cookies are host-scoped, not port-scoped; use distinct hostnames when separate same-scheme browser sessions are needed. Sign in separately on distinct hosts. The trusted reverse proxy must terminate HTTPS, preserve Host and Origin, strip client-supplied forwarding headers and keep direct access to the upstream application private. The application does not use forwarded headers to authorize an origin. Keep Firefly's upstream connection secured as well when it crosses an untrusted network.
 
 Example Nginx location inside an existing TLS virtual host, for a reverse proxy running on the host:
 

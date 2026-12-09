@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Toast, useToast } from "@/components/ui/toast";
 import { AccountValue, ErrorCard, ListSkeleton, More } from "../accounts/shared";
 import { WindowedList } from "../accounts/windowed-list";
-import { accountGroup, isCashAccount, localDay } from "@/lib/firefly/accounts-model";
+import { accountGroup, localDay } from "@/lib/firefly/accounts-model";
 import { AccountApiError, nextPage } from "@/lib/firefly/accounts-api";
 import { loadTransactionOptions } from "@/lib/firefly/transactions-api";
 import { loadRecurrence, loadRecurrences, saveRecurrence } from "@/lib/firefly/recurrences-api";
@@ -56,8 +56,8 @@ function EditorForm({existing,options,today,busy,setBusy,close,saved}:{existing?
   const simple=!existing||isSimple(existing);
   function set<K extends keyof RecurrenceForm>(key:K,value:RecurrenceForm[K]){setF(old=>({...old,[key]:value}));setErrors(old=>({...old,[key]:undefined}));}
   const accounts=options.accounts.filter(a=>a.active===true);
-  const source=accounts.filter(a=>accountGroup(a.type)===(f.type==="deposit"?"revenue":"asset")&&!isCashAccount(a.type));
-  const dest=accounts.filter(a=>accountGroup(a.type)===(f.type==="withdrawal"?"expense":"asset")&&!isCashAccount(a.type));
+  const source=accounts.filter(a=>accountGroup(a.type)===(f.type==="deposit"?"revenue":"asset"));
+  const dest=accounts.filter(a=>accountGroup(a.type)===(f.type==="withdrawal"?"expense":"asset"));
   const selectedSource=accounts.find(a=>a.id===f.sourceId),selectedDest=accounts.find(a=>a.id===f.destinationId);
   const asset=f.type==="deposit"?selectedDest:selectedSource;
   const otherAsset=f.type==="transfer"?selectedDest:undefined;

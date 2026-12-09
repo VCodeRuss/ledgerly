@@ -1,3 +1,17 @@
+# Ledgerly v1.4.1 — Release checklist
+
+**HOLD — candidate assembly only.** MASTER-SPEC Revision 3.8 governs; RC.0b.4k and all 1,305 development obligations preserved. No publication or personal backend access authorized.
+
+- [ ] Verify pinned published baseline, original contributor Git ancestry and isolated exact allowlist; preserve development tree and evidence.
+- [ ] Verify isolated candidate regression, copy, parity inventory and mixed HTTP/HTTPS browser case.
+- [ ] Review current dependency and Node/base-image advisories; resolve or explicitly adjudicate residual risks.
+- [ ] Build and verify both platform images, exact runtime security, non-root, DEMO=0, secrets, origin/health checks and corresponding-source inventory; preserve verified image identities.
+- [ ] Final owner review and separate publication authorization; publish matching source and exact verified images, verify registry integrity.
+
+---
+
+## Historical v1.4.0 checklist (retained, not current acceptance)
+
 # Ledgerly v1.4.0 — Architectural Vault release checklist
 
 **HOLD — release preparation only, as of 7 December 2026.** No tag, push, public image or personal deployment authorized. Scope: isolated presentation-focused release, including the explicitly authorized removal of unused runtime image optimization, packaging and notices; no new parity closure. Retain all 1,305 open obligations at RC.0b.4k. MASTER-SPEC Revision 3.8 governs; this checklist does not amend it.

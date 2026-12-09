@@ -33,3 +33,7 @@ Keep source, build instructions and third-party notices available for the matchi
 ## v1.4.0 verified-image promotion exception
 
 The automatic tag workflow intentionally skips `v1.4.0`. For this release the maintainer builds each Linux platform from the isolated, manifest-pinned final candidate, verifies the exact local image IDs and source inventories, and only after explicit owner publication approval pushes those two images and creates the multi-platform version/minor/latest manifest from their registry manifest digests. Do not rebuild the images as part of tagging, or move a published version tag. Publish the matching source revision and platform-specific `SOURCE-PACKAGES.json` records with the release, preserve source access for distributed covered components, and verify the registry manifests and image config digests. Disclose that ARM64 execution on an emulated host is not native ARM64 hardware testing. The normal tag workflow remains unchanged for other versions.
+
+## v1.4.1 verified-image promotion
+
+The tag workflow also skips `v1.4.1`. Follow the verified-image promotion procedure above only after current candidate, per-platform source indexes, vulnerability review and publication authorization are complete. No rebuild on tag; no source delivery or registry verification waiver.

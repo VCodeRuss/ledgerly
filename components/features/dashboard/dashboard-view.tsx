@@ -1,5 +1,6 @@
 "use client";
-import { ordinaryTransactionType, splitAccountName, transactionTypeLabel } from "@/lib/firefly/transaction-status";
+import { ordinaryTransactionType, transactionTypeLabel } from "@/lib/firefly/transaction-status";
+import { splitAccountName } from "@/lib/firefly/transaction-display";
 import { userErrorMessage } from "@/lib/ui/error-messages";
 import { TransferAmounts, OriginalAmount } from "@/components/features/transactions/transfer-amounts";
 import {useDateLabels} from "@/lib/shell/display-context";

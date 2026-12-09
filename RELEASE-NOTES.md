@@ -1,3 +1,23 @@
+# Ledgerly v1.4.1 — Cash accounts and multiple origins (candidate)
+
+**Preparation only — not yet released.** Builds on v1.4.0 Architectural Vault. Firefly III 6.7.8 is the tested backend baseline. No backend migration, new accounting engine or full parity claim.
+
+## Changes
+
+- Explicit internal cash payer/payee for income and expenses; preserve named counterparties, metadata, cloning and mixed expense splits. Asset cash wallets remain distinct. See [cash counterparty](docs/CASH-COUNTERPARTY.md).
+- Multiple comma-separated `LEDGERLY_ORIGIN` values. Per-Host origin matching, secure HTTPS cookies even alongside HTTP loopback, strict cross-origin write rejection and health-check compatibility. Trusted HTTPS proxy must preserve Host and Origin and keep direct app access private.
+- Original contributions: Kevin, PR #1 (`540a57455834273c399e3cc1adfe1bfa53b4c622`) and PR #2 (updated head `1de362c8291c4dd373b0eb3ae114059f0c6097ce`, four original commits), with maintainer safety corrections. The earlier reviewed PR #2 patch (`ecddbd921cd7bf4d9e385a17ca816b2fce6c1b82`) remains historical evidence. Internal cash counterparties display as `(cash)` by API type, without renaming accounts or changing writes.
+
+## Retained evidence and limitations
+
+Accepted development-tree PR.2 live test on disposable Firefly III: 3 accounts, 4 groups, 7 updates; exact PHP 11.00 wallet balance, existing 390 accounts and 168 groups/201 journals passed preservation checks. Rules/webhooks suppressed; same-currency PHP and existing internal cash account only; first-use provisioning verified in separate native REST probe. Native net worth and simulated preference-read failure fallback verified. Foreign/association combinations, recurring/liability/bulk workflows and native UI equivalence remain open. PR.3 development-tree offline regression: 616 unit tests, 35 fixture browser passes, including mixed-origin HTTPS with a self-signed test certificate. Not production certificate trust or external reverse proxy validation. These are retained development results, not isolated candidate results. All 1,305 development closure obligations at RC.0b.4k remain open. Public ledger retains its own baseline classifications.
+
+No new dependency resolutions. Prior mobile performance exceptions and 90+ optimization target remain. Existing non-atomic reconciliation and external writer limitations remain. Fresh release-specific regression, security advisories, Docker runtime/health checks, AMD64/ARM64 packaging, exact per-image corresponding-source delivery and publication approval remain pending. Do not use the new tag before publication. Back up Firefly III and preserve existing reconciliation storage when updating.
+
+---
+
+## Historical v1.4.0 preparation evidence (not current candidate evidence)
+
 # Ledgerly v1.4.0 — Architectural Vault
 
 Presentation-focused update to the v1.3.0 Firefly III frontend. Firefly III remains responsible for accounting and balances; no backend modification or database migration is introduced.

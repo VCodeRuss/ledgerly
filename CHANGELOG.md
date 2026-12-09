@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 — Cash accounts and multiple origins (candidate)
+
+- Explicit Firefly III cash counterparty for income and expenses, including clone and mixed expense split; internal cash excluded from the account-based balance fallback; internal cash counterparties displayed as `(cash)` by API type.
+- Comma-separated configured origins, per-origin cookie and CSRF protections, corrected redirects and container health checks.
+- Contributions: Kevin (PR #1 and PR #2); maintainer safety corrections.
+- No new dependency resolutions, backend migration, UI redesign or parity closure. Release-specific security, Docker and corresponding-source verification pending. See release notes for retained development evidence and limits.
+
 ## 1.4.0 — Architectural Vault
 
 - Packaging: disable the unused Next.js image optimization endpoint and exclude Sharp/libvips native runtime packages; no new dependencies or accounting functionality. Retain upstream notices and per-image source indexes.

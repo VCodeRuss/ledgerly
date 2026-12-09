@@ -9,7 +9,7 @@ const defaults = { name: "Testing account", type: "asset", currency_code: "USD",
 describe("T1.2 account operations", () => {
   it("groups user-facing account types and excludes hidden accounting accounts", () => {
     expect(groupAccounts(fixtures.accounts.map(mapAccount)).map(g => g.items.length)).toEqual([3, 2, 1, 0]);
-    expect(accountGroup("liabilities")).toBe("liability"); expect(accountGroup("initial-balance")).toBeNull();
+    expect(accountGroup("cash")).toBeNull(); expect(accountGroup("Cash account")).toBeNull(); expect(accountGroup("asset")).toBe("asset"); expect(accountGroup("liabilities")).toBe("liability"); expect(accountGroup("initial-balance")).toBeNull();
   });
   it("creates a schema-shaped payload without converting decimal strings", () => {
     const v = accountFormSchema.parse(defaults);
@@ -169,11 +169,6 @@ describe("M1.4 native account order and status", () => {
     expect(groupAccounts(rows)[0].items.map(a=>a.id)).toEqual(["1","2","3"]);
     expect(groupAccounts(rows)[1].items.map(a=>a.id)).toEqual(["4","5"]);
     expect(rows.map(a=>a.id)).toEqual(["2","1","3","4","5"]);
-  });
-  it("drops the cash account from the grouped lists like Firefly III", () => {
-    const cash=sample("6",0,"cash");
-    expect(groupAccounts([sample("1",0),cash])[0].items.map(a=>a.id)).toEqual(["1"]);
-    expect(groupAccounts([cash])[0].items).toEqual([]);
   });
   it("only offers native positions in active compatible accounts", () => {
     const a=sample("1",1), b=sample("2",0), c=sample("3",10,"asset",false), d=sample("4",2,"expense"), e=sample("5",null), f=sample("6",3,"cash");

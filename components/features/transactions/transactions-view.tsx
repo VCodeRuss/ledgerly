@@ -27,7 +27,8 @@ import { userErrorMessage } from "@/lib/ui/error-messages";
 import { maxBulkGroups } from "@/lib/firefly/bulk-transaction-model";
 import { dailyTotals, displayRows, emptyFilters, filterError, editableGroup, transactionRows, type DisplayRow, type Filters, type TransactionRow } from "@/lib/firefly/transactions-model";
 import { absoluteDecimal, negateDecimal } from "@/lib/money/decimal";
-import { groupMutationRestriction, splitAccountName, transactionTypeLabel } from "@/lib/firefly/transaction-status";
+import { groupMutationRestriction, transactionTypeLabel } from "@/lib/firefly/transaction-status";
+import { splitAccountName } from "@/lib/firefly/transaction-display";
 import type { Account, Category, Tag as FireflyTag } from "@/lib/firefly/mappers";
 
 const TransactionLinksDialog = dynamic(()=>import("./transaction-links-dialog"),{ssr:false});

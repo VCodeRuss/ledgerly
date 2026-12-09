@@ -1,5 +1,7 @@
 // Run only in a private staging directory. No Docker, existing app, or real token.
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rm, readFile } from 'node:fs/promises';
+import { createServer as createHttpsServer } from 'node:https';
+import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +20,7 @@ if (process.env.LEDGERLY_BASELINE_AUDIT === '1' && (!process.stdin.isTTY || proc
 const stage = await mkdtemp(join(tmpdir(), 'ledgerly-e2e-'));
 const children = new Set();
 let fixture;
+let tlsRelay;
 let live;
 let shuttingDown = false;
 const launch = (args, cwd, env) => {
@@ -42,6 +45,7 @@ async function cleanup() {
   if (shuttingDown) return;
   shuttingDown = true;
   await Promise.allSettled([...children].map(stop));
+  if (tlsRelay) { tlsRelay.closeAllConnections(); await new Promise(resolve => tlsRelay.close(resolve)); }
   if (fixture) await fixture.close();
   await rm(stage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
@@ -56,7 +60,7 @@ async function port() {
 const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', LEDGERLY_STANDALONE: '0', FIREFLY_TOKEN: '', DATA_IMPORTER_URL: '', DEMO_TRANSACTION_STRESS: '0' };
 delete env.NODE_ENV;
 const nextBin = join(stage, 'node_modules', 'next', 'dist', 'bin', 'next');
-let livePort, demoPort, liveOrigin, demoOrigin, liveEnv;
+let livePort, demoPort, liveOrigin, demoOrigin, liveEnv, secureOrigin;
 async function startApp(p, settings, mode) {
   const child = launch([nextBin, 'start', '--hostname', '127.0.0.1', '--port', String(p)], stage, settings);
   let failed = false;
@@ -82,7 +86,34 @@ try {
   do { demoPort = await port(); } while (demoPort === livePort);
   liveOrigin = `http://127.0.0.1:${livePort}`;
   demoOrigin = `http://127.0.0.1:${demoPort}`;
-  liveEnv = { ...env, DEMO: '0', LEDGERLY_ORIGIN: liveOrigin, FIREFLY_URL: fixture.url, FIREFLY_PUBLIC_URL: fixture.url, LEDGERLY_SESSION_SECRET: randomBytes(32).toString('hex') };
+  // Optional, test-only TLS termination for mixed-origin regression. The caller
+  // supplies disposable certificate/key files outside the source tree. No trust
+  // store changes, external listeners or real backend access.
+  const tlsDir = process.env.LEDGERLY_E2E_TLS_DIR;
+  if (tlsDir) {
+    const [cert, key] = await Promise.all([readFile(join(tlsDir, 'fixture-cert.pem')), readFile(join(tlsDir, 'fixture-key.pem'))]);
+    tlsRelay = createHttpsServer({ cert, key }, (req, res) => {
+      const authority = new URL(secureOrigin).host;
+      if (req.headers.host !== authority || !req.url?.startsWith('/') || req.url.startsWith('//')) { res.writeHead(403).end(); return; }
+      const headers = { ...req.headers };
+      for (const name of Object.keys(headers)) if (name === 'forwarded' || name.startsWith('x-forwarded-') || name === 'connection' || name === 'upgrade') delete headers[name];
+      Object.assign(headers, { host: authority, 'x-forwarded-host': authority, 'x-forwarded-proto': 'https', 'x-forwarded-port': new URL(secureOrigin).port });
+      const upstream = httpRequest({ hostname: '127.0.0.1', port: livePort, method: req.method, path: req.url, headers }, response => {
+        res.writeHead(response.statusCode, response.headers); response.pipe(res);
+      });
+      upstream.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+      req.on('aborted', () => upstream.destroy());
+      req.pipe(upstream);
+    });
+    for (;;) {
+      await new Promise((resolve, reject) => { tlsRelay.once('error', reject); tlsRelay.listen(0, '127.0.0.1', resolve); });
+      const p = tlsRelay.address().port;
+      if (p !== livePort && p !== demoPort) { secureOrigin = `https://127.0.0.1:${p}`; break; }
+      await new Promise(resolve => tlsRelay.close(resolve));
+    }
+  }
+  const origins = [liveOrigin, secureOrigin].filter(Boolean).join(',');
+  liveEnv = { ...env, DEMO: '0', LEDGERLY_ORIGIN: origins, FIREFLY_URL: fixture.url, FIREFLY_PUBLIC_URL: fixture.url, LEDGERLY_SESSION_SECRET: randomBytes(32).toString('hex') };
   const demoEnv = { ...liveEnv, DEMO: '1', LEDGERLY_ORIGIN: demoOrigin };
   // Only known source and test inputs; reject symlinks and private/generated paths.
   const exclude = /^(?:\.env.*|\.git|\.npmrc|node_modules|\.next|db_data|uploads|next_cache|local-volumes|backups|seed\.mjs)$/i;
@@ -101,7 +132,7 @@ try {
   if (results.build !== 0) throw Error('Production build failed. Browser tests not run.');
   live = await startApp(livePort, liveEnv, 'live');
   await startApp(demoPort, demoEnv, 'demo');
-  const testEnv = { ...env, E2E_LIVE: liveOrigin, E2E_DEMO: demoOrigin, E2E_FIXTURE: fixture.url, E2E_CONTROL: fixture.control, E2E_TOKEN: fixture.token };
+  const testEnv = { ...env, E2E_LIVE: liveOrigin, E2E_HTTPS: secureOrigin || '', E2E_DEMO: demoOrigin, E2E_FIXTURE: fixture.url, E2E_CONTROL: fixture.control, E2E_TOKEN: fixture.token };
   const code = await run([join(here, 'node_modules', '@playwright', 'test', 'cli.js'), 'test', ...process.argv.slice(2)], here, testEnv);
   if (code || Object.values(results).some(x => x !== 0)) {
     process.exitCode = 1;

@@ -3,10 +3,10 @@ import { calendarDay, validDay } from "./calendar-date";
 /** Candidate account scope, NOT Firefly's native net-worth inclusion policy. */
 export function balanceScope(type: string): "asset" | "liability" | "counterparty" | "system" | "unknown" {
   const t = type.toLowerCase().replace(/ account$/, "").replaceAll(" ", "-");
-  if (["asset", "default", "cash"].includes(t)) return "asset";
+  if (["asset", "default"].includes(t)) return "asset";
   if (["loan", "debt", "mortgage", "liability", "liabilities"].includes(t)) return "liability";
   if (["expense", "revenue", "beneficiary"].includes(t)) return "counterparty";
-  if (["initial-balance", "import", "reconciliation"].includes(t)) return "system";
+  if (["initial-balance", "import", "reconciliation", "cash"].includes(t)) return "system";
   return "unknown";
 }
 

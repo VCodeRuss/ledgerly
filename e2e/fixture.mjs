@@ -216,12 +216,15 @@ export async function startFixture(restart = async () => { throw Error('No app t
                 account = byId(s[idKey]);
                 if (!account) delete split[nameKey];
               } else if (Object.hasOwn(s, nameKey)) {
-                account = byName(s[nameKey]);
+                if(s[nameKey]===''&&((side==='source'&&split.type==='deposit')||(side==='destination'&&split.type==='withdrawal'))){
+                  account=state.accounts.find(a=>a.attributes.type==='cash');
+                  if(!account){account=row('accounts',state.next++,{...state.accounts[0].attributes,name:'Cash account',type:'cash',account_role:null,include_net_worth:false,current_balance:'0.00'});state.accounts.push(account);}
+                }else account = byName(s[nameKey]);
                 if (!account) delete split[idKey];
               } else {
                 account = split[idKey] == null ? byName(split[nameKey]) : byId(split[idKey]);
               }
-              if (account) { split[idKey] = account.id; split[nameKey] = account.attributes.name; }
+              if (account) { split[idKey] = account.id; split[nameKey] = account.attributes.name; if(account.attributes.type==='cash'||prev[`${side}_type`]==='Cash account')split[`${side}_type`]=account.attributes.type==='cash'?'Cash account':account.attributes.type; }
             }
             for (const prefix of ['', 'foreign_']) {
               const c = state.currencies.find(c => c.attributes.code === split[`${prefix}currency_code`]);

@@ -183,3 +183,13 @@ test('selected counterparty updates use the existing group PUT without enabling 
  const r=await call('PUT','transactions/1',body);assert.equal(r.status,204);assert.deepEqual(bodyOf(r),body);
  assert.equal(allowedOperation(['data','bulk','transactions'],'POST'),false);
 });
+
+test('cash names are accepted only in the verified ordinary peer geometry',async()=>{
+ const rest={...split};const asset=rest.source_id;delete rest.source_id;delete rest.destination_name;
+ const expense={...rest,source_id:asset,destination_name:''};
+ const income={...rest,type:'deposit',destination_id:asset,source_name:''};
+ for(const tx of [expense,income]){const body={...flags,error_if_duplicate_hash:true,transactions:[tx]};const r=await call('POST','transactions',body);assert.equal(r.status,204);assert.deepEqual(bodyOf(r),body);}
+ for(const tx of [{...expense,type:'transfer'},{...income,type:'withdrawal'},{...expense,source_id:undefined,source_name:''},{...expense,destination_id:'2'},{...expense,destination_name:' '},{...income,type:'transfer'}]){const r=await call('POST','transactions',{...flags,error_if_duplicate_hash:true,transactions:[tx]});assert.equal(r.status,400);assert.equal(r.sent.length,0);}
+ for(const tx of [{transaction_journal_id:'10',source_id:'1',destination_name:''},{transaction_journal_id:'10',destination_id:'1',source_name:''}]){const body={...flags,transactions:[tx]};const r=await call('PUT','transactions/1',body);assert.equal(r.status,204);assert.deepEqual(bodyOf(r),body);}
+ for(const tx of [{transaction_journal_id:'10',destination_name:''},{transaction_journal_id:'10',source_id:'1',destination_name:'',destination_id:'2'},{transaction_journal_id:'10',source_name:'',destination_name:''},{transaction_journal_id:'10',source_id:'1',destination_name:' '},{transaction_journal_id:'10',source_id:'1',destination_name:'',type:'withdrawal'},{transaction_journal_id:'10',source_id:'1',destination_name:'',reconciled:true}]){const r=await call('PUT','transactions/1',{...flags,transactions:[tx]});assert.equal(r.status,400);assert.equal(r.sent.length,0);}
+});

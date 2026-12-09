@@ -63,7 +63,7 @@ export function sourceIndex(raw, versions, arch) {
     return {binary,version,source,sourceVersion,sourcePage:`https://snapshot.debian.org/package/${encodeURIComponent(source)}/${encodeURIComponent(sourceVersion)}/`,metadata:`https://snapshot.debian.org/mr/package/${encodeURIComponent(source)}/${encodeURIComponent(sourceVersion)}/srcfiles`};
   });
   need(packages.length>0,"Empty Debian source index");
-  return {ledgerlySource:"https://github.com/VCodeRuss/ledgerly/tree/v1.4.0",architecture:arch,node:versions.node,nodeSource:`https://nodejs.org/dist/v${versions.node}/node-v${versions.node}.tar.gz`,nodeOpenSSL:versions.openssl,nodeSQLite:versions.sqlite||null,packages,scope:"Exact installed source package identities and source access directions; not legal clearance."};
+  return {ledgerlySource:"https://github.com/VCodeRuss/ledgerly/tree/v1.4.1",architecture:arch,node:versions.node,nodeSource:`https://nodejs.org/dist/v${versions.node}/node-v${versions.node}.tar.gz`,nodeOpenSSL:versions.openssl,nodeSQLite:versions.sqlite||null,packages,scope:"Exact installed source package identities and source access directions; not legal clearance."};
 }
 if(process.argv[2]==="prune") {
   console.log(JSON.stringify({removed:prune("/app/.next/standalone")}));

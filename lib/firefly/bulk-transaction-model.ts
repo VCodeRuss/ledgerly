@@ -44,7 +44,7 @@ export function validateExpenseCounterparty(group:Transaction,target:Account,acc
   for(const s of group.splits){
     const source=accounts.find(a=>a.id===s.source.id), old=accounts.find(a=>a.id===s.destination.id);
     if(s.type!=="withdrawal"||s.reconciled!==false||s.foreignAmount!==null||s.foreignCurrency.code!==null||!source||!old||source.id===target.id||
-      !["asset","cash"].includes(source.type)||source.active!==true||old.type!=="expense"||old.active!==true||
+      source.type!=="asset"||source.active!==true||old.type!=="expense"||old.active!==true||
       !s.currency.code||source.currency.code!==s.currency.code||!old.currency.code||old.currency.code!==target.currency.code)throw new Error(bulkExpenseRestriction);
   }
 }

@@ -12,10 +12,10 @@ const {balanceScope,snapshotDay,planNativeBalanceFallback}=await import(url(sour
 const date='2025-02-28';
 const a=(id,extra={})=>({id,type:'asset',active:true,code:'PHP',value:'10.00',date,...extra});
 test('known account types and schema names remain separate',()=>{
- for(const t of ['asset','cash','default','Asset account','Cash account','Default account'])assert.equal(balanceScope(t),'asset');
+ for(const t of ['asset','default','Asset account','Default account'])assert.equal(balanceScope(t),'asset');
  for(const t of ['loan','debt','mortgage','liability','liabilities','Loan'])assert.equal(balanceScope(t),'liability');
  for(const t of ['expense','revenue','Beneficiary account'])assert.equal(balanceScope(t),'counterparty');
- for(const t of ['initial-balance','Initial balance account','Import account','reconciliation'])assert.equal(balanceScope(t),'system');
+ for(const t of ['initial-balance','Initial balance account','Import account','reconciliation','cash','Cash account'])assert.equal(balanceScope(t),'system');
  assert.equal(balanceScope('future-account'),'unknown');
 });
 test('snapshot dates preserve reported calendar day and reject malformed dates',()=>{
@@ -27,7 +27,7 @@ test('fallback includes active balances regardless of role, net-worth flag or li
  assert.deepEqual(planNativeBalanceFallback(rows,date),{eligible:rows,unavailable:new Set()});
 });
 test('inactive and nonfinancial accounts are outside fallback scope',()=>{
- const rows=[a('1'),a('2',{active:false}),a('3',{type:'expense',code:null}),a('4',{type:'initial-balance'})];
+ const rows=[a('1'),a('2',{active:false}),a('3',{type:'expense',code:null}),a('4',{type:'initial-balance'}),a('5',{type:'cash',value:'-10.00'}),a('6',{type:'Cash account',code:null})];
  assert.deepEqual(planNativeBalanceFallback(rows,date),{eligible:[rows[0]],unavailable:new Set()});
 });
 test('unknown type or missing currency blocks all subtotals',()=>{

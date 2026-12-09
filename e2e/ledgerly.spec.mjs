@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 const live = process.env.E2E_LIVE;
+const secureOrigin = process.env.E2E_HTTPS;
 const demo = process.env.E2E_DEMO;
 const fixture = process.env.E2E_FIXTURE;
 const auth = { 'x-fixture-control': process.env.E2E_CONTROL };
@@ -50,7 +51,7 @@ const split = (s, desc) => s.transactions.flatMap(t => t.attributes.transactions
 
 test.beforeEach(async ({ context, request }) => {
   // No browser navigation or network requests outside the owned apps.
-  await context.route('**/*', route => [live, demo].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+  await context.route('**/*', route => [live, demo, secureOrigin].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
   await control(request, 'reset');
 });
 
@@ -857,4 +858,90 @@ test('bulk preview: hidden siblings, cancel, confirm and expense reassignment',a
   expect(updated.attributes.transactions.every(s=>s.destination_id==='5'&&s.tags.includes('bulk-reviewed'))).toBe(true);
   expect(after.transactions.filter(t=>t.id!==group.id)).toEqual(before.transactions.filter(t=>t.id!==group.id));
   expect(after.writes.filter(w=>w.path==='data/bulk/transactions')).toHaveLength(0);
+});
+
+// PR.2 synthetic contract: deliberate cash choice is distinct from incomplete new names.
+test('cash peer selection, native fallback, editing and cloning', async ({page,request})=>{
+  await connect(page);await go(page,'transactions','Transactions');
+  let d=await expense(page,'Cash contribution expense');
+  const payee=d.getByRole('combobox',{name:'Payee',exact:true});
+  await payee.selectOption('new');
+  await d.getByRole('button',{name:'Save transaction',exact:true}).click();
+  await expect(d.locator('[data-editor-errors]').getByText('Choose or enter the other account.')).toBeVisible();
+  expect((await state(request)).writes).toHaveLength(0);
+  // The inline validation error is part of the wrapped label's accessible name.
+  const payeeWithError=d.getByRole('combobox',{name:/^Payee\b/});
+  await expect(payeeWithError).toHaveValue('new');
+  await payeeWithError.selectOption('cash');await save(d);
+  let s=await state(request);const created=split(s,'Cash contribution expense');
+  expect(created.destination_type).toBe('Cash account');
+  expect(s.writes.at(-1).body.transactions[0].destination_name).toBe('');
+  const cashId=created.destination_id;
+  await expect(page.getByRole('button',{name:'Edit Cash contribution expense',exact:true})).toBeVisible();
+  await expect(page.locator('.ledgerly-ledger-row').filter({has:page.getByRole('button',{name:'Edit Cash contribution expense',exact:true})}).getByText(/→ \(cash\)$/)).toBeVisible();
+  await page.getByRole('button',{name:'Edit Cash contribution expense',exact:true}).click();
+  d=page.getByRole('dialog',{name:'Edit transaction',exact:true});
+  await expect(d.getByRole('combobox',{name:'Payee',exact:true})).toHaveValue('cash');
+  await expect(d.getByLabel('Paid from').locator(`option[value="${cashId}"]`)).toHaveCount(0);
+  await d.getByLabel('Description').fill('Cash contribution edited');await save(d,'Save changes');
+  s=await state(request);expect(split(s,'Cash contribution edited').destination_id).toBe(cashId);
+  expect(s.writes.at(-1).body.transactions[0]).not.toHaveProperty('destination_name');
+  await page.getByRole('button',{name:'Clone Cash contribution edited',exact:true}).click();
+  d=page.getByRole('dialog',{name:'Clone transaction',exact:true});
+  await expect(d.getByRole('combobox',{name:'Payee',exact:true})).toHaveValue('cash');
+  await d.getByLabel('Description').fill('Cash contribution clone');await save(d);
+  expect(split(await state(request),'Cash contribution clone').destination_id).toBe(cashId);
+  d=await editor(page);await d.getByRole('button',{name:'Income',exact:true}).click();
+  await d.getByLabel('Receiving account').selectOption('1');await d.getByRole('combobox',{name:'Payer',exact:true}).selectOption('cash');
+  await d.locator('[data-quick-amount]').fill('20.00');await d.getByLabel('Description').fill('Cash contribution income');await save(d);
+  expect(split(await state(request),'Cash contribution income').source_id).toBe(cashId);
+});
+
+// Opt-in TLS fixture; no personal backend, no financial writes.
+test('mixed origins preserve secure session cookies and reject cross-origin writes', async ({ page, context, request }) => {
+  test.skip(!secureOrigin, 'Requires isolated test TLS relay');
+  await connect(page);
+  const local = (await context.cookies(live)).find(c => c.name === 'ledgerly_session');
+  expect(local).toMatchObject({ httpOnly: true, secure: false, sameSite: 'Strict', path: '/' });
+  await page.goto(secureOrigin);
+  await expect(page.getByLabel('Personal Access Token')).toBeVisible();
+  await page.getByLabel('Firefly III URL').fill(fixture);
+  await page.getByLabel('Personal Access Token').fill('fictional-invalid-token');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.getByText(/Firefly III rejected the token/)).toBeVisible();
+  expect(new URL(page.url()).origin).toBe(secureOrigin);
+  await page.getByLabel('Personal Access Token').fill(process.env.E2E_TOKEN);
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page).toHaveURL(`${secureOrigin}/dashboard`);
+  const secure = (await context.cookies(secureOrigin)).find(c => c.name === '__Host-ledgerly_session');
+  expect(secure).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/', domain: '127.0.0.1' });
+  expect(secure.value).not.toContain(process.env.E2E_TOKEN);
+  expect(await page.evaluate(() => document.cookie)).not.toContain('ledgerly_session');
+  const before = await state(request);
+  for (const [target, other] of [[secureOrigin, live], [live, secureOrigin]]) {
+    for (const path of ['/api/session/connect', '/api/session/disconnect', '/api/ff/v1/transactions', '/api/reconciliation/batch', '/api/reconciliation/flag']) {
+      const r = await page.request.post(target + path, { headers: { Origin: other }, data: {}, maxRedirects: 0 });
+      expect(r.status(), `${target} ${path}`).toBe(403);
+      expect(r.headers()['set-cookie']).toBeUndefined();
+    }
+  }
+  expect((await state(request)).writes).toEqual(before.writes);
+  const spoof = await request.post(live + '/api/session/disconnect', { headers: { Origin: secureOrigin, 'X-Forwarded-Host': new URL(secureOrigin).host, 'X-Forwarded-Proto': 'https' }, maxRedirects: 0 });
+  expect(spoof.status()).toBe(403);
+  const read = await page.request.get(secureOrigin + '/api/ff/v1/accounts?limit=1', { maxRedirects: 0 });
+  expect(read.ok()).toBe(true);
+  const logout = await page.request.post(secureOrigin + '/api/session/disconnect', { headers: { Origin: secureOrigin }, maxRedirects: 0 });
+  expect(logout.status()).toBe(303);
+  expect(logout.headers().location).toBe(secureOrigin + '/');
+  expect(logout.headers()['set-cookie']).toContain('__Host-ledgerly_session=');
+  expect(logout.headers()['set-cookie']).toMatch(/; secure/i);
+  expect((await page.request.get(secureOrigin + '/api/ff/v1/accounts?limit=1')).status()).toBe(401);
+  expect((await page.request.get(live + '/api/ff/v1/accounts?limit=1')).ok()).toBe(true);
+  const localLogout = await page.request.post(live + '/api/session/disconnect', { headers: { Origin: live }, maxRedirects: 0 });
+  expect(localLogout.status()).toBe(303);
+  expect(localLogout.headers().location).toBe(live + '/');
+  expect(localLogout.headers()['set-cookie']).toContain('ledgerly_session=');
+  expect(localLogout.headers()['set-cookie']).not.toMatch(/; secure/i);
+  expect((await page.request.get(live + '/api/ff/v1/accounts?limit=1')).status()).toBe(401);
+  expect((await state(request)).writes).toEqual(before.writes);
 });

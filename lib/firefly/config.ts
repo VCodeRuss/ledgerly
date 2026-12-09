@@ -39,29 +39,39 @@ export function resolveBase(input: string): string {
  * that matches the request's Host, so the CSRF protection stays per host.
  */
 function originList(): string[] {
-  return (process.env.LEDGERLY_ORIGIN || "http://localhost:3000").split(",").map((value) => {
-    try {
-      const url = new URL(value.trim());
+  try {
+    const values = (process.env.LEDGERLY_ORIGIN || "http://localhost:3000").split(",");
+    const origins = new Map<string, string>();
+    for (const value of values) {
+      const input = value.trim();
+      // Only an authority and optional final slash. Reject paths even when URL
+      // normalization would erase them, credentials, query, fragment and escapes.
+      if (!/^https?:\/\/[^/?#\\\s@%]+\/?$/i.test(input) || /:\/?$/.test(input)) throw new Error();
+      const url = new URL(input);
       if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) throw new Error();
       if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) throw new Error();
-      return url.origin;
-    } catch { throw new ConnectionError("configuration"); }
-  });
+      const host = url.host.toLowerCase();
+      const previous = origins.get(host);
+      // The public Host must identify one scheme. Identical origins are harmless.
+      if (previous && previous !== url.origin) throw new Error();
+      origins.set(host, url.origin);
+    }
+    return [...origins.values()];
+  } catch { throw new ConnectionError("configuration"); }
 }
-export function allOriginsHttps(): boolean {
-  return originList().every((origin) => origin.startsWith("https:"));
-}
-export function appOriginFor(request: Request): string {
+export function appOriginFor(request: { headers: Pick<Headers, "get"> }): string {
+  // A trusted reverse proxy must preserve the browser-facing Host. Never use
+  // Origin, Forwarded, X-Forwarded-* or the internal request URL to choose it.
   const host = request.headers.get("host")?.toLowerCase();
   const origin = originList().find((value) => new URL(value).host.toLowerCase() === host);
   if (!origin) throw new ConnectionError("configuration");
   return origin;
 }
-export function allowedHost(request: Request): boolean {
+export function allowedHost(request: { headers: Pick<Headers, "get"> }): boolean {
   try { appOriginFor(request); return true; }
   catch { return false; }
 }
-export function sameOrigin(request: Request): boolean {
+export function sameOrigin(request: { headers: Pick<Headers, "get"> }): boolean {
   try {
     return request.headers.get("origin") === appOriginFor(request) && request.headers.get("sec-fetch-site") !== "cross-site";
   } catch { return false; }

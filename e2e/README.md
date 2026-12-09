@@ -16,7 +16,7 @@ npm run --prefix e2e test
 
 Use Node 22.12+ as required by the main application. Playwright is separately pinned to 1.60.0, the version used for the successful owner browser run. The main application dependencies are unchanged. Use the owner-generated `e2e/package-lock.json` from that run and `npm ci --prefix e2e` for reproducible installs. The reconstructed candidate lacks that lockfile until the owner supplies it; do not release before synchronizing and reviewing it. On Node versions affected by older Playwright ZIP-extraction hangs, keep the upgraded pin. If using a custom browser cache, set `PLAYWRIGHT_BROWSERS_PATH` consistently for browser installation and tests. Chromium is a test browser, not a production dependency.
 
-The final command creates a fresh, private temporary directory, copies allowlisted source files (no private env, launcher, Git history, node_modules, seed, or volumes), installs application dependencies from the existing root lockfile, and runs typecheck, lint, Vitest and a production build. Each check's real exit code is printed. It then starts two loopback-only production Next.js processes on dynamically selected ports: one with the existing demo mode enabled, one with demo disabled and its trusted upstream explicitly set to an in-memory test fixture bound to loopback. The session secret is random and the PAT is a fictional test string. No Docker commands run. Your existing Ledgerly at port 3001 and Firefly III at port 8080 may remain running. No external address, real token, database or existing data is needed. Never point these tests at a real server. The browser blocks requests outside the two owned test origins; the fixture rejects unauthenticated calls. The fixture resets before each test and the runner stops only its own processes, then removes its private staging directory. If the build or any verification fails, the command exits nonzero. No existing environment file is modified.
+The final command creates a fresh, private temporary directory, copies allowlisted source files (no private env, launcher, Git history, node_modules, seed, or volumes), installs application dependencies from the existing root lockfile, and runs typecheck, lint, Vitest and a production build. Each check's real exit code is printed. It then starts two loopback-only production Next.js processes on dynamically selected ports: one with the existing demo mode enabled, one with demo disabled and its trusted upstream explicitly set to an in-memory test fixture bound to loopback. The session secret is random and the PAT is a fictional test string. No Docker commands run. Your existing Ledgerly at port 3001 and Firefly III at port 8080 may remain running. No external address, real token, database or existing data is needed. Never point these tests at a real server. The browser blocks requests outside the owned test origins; the fixture rejects unauthenticated calls. The fixture resets before each test and the runner stops only its own processes, then removes its private staging directory. If the build or any verification fails, the command exits nonzero. No existing environment file is modified.
 
 Reports: `e2e/playwright-report/index.html` (after a browser run) and `e2e/test-results/`. Failed tests retain traces and screenshots. These contain fictional test data only in the intended runner. They are ignored by Git and excluded by the production Docker context. To open the report:
 
@@ -29,6 +29,16 @@ To rerun one test, the runner still builds and verifies the isolated application
 ```powershell
 npm run --prefix e2e test -- --grep "transfer amounts"
 ```
+
+## Optional mixed-origin HTTPS regression
+
+The existing runner can additionally terminate HTTPS on an owned loopback port and forward requests to its isolated fixture application. Set `LEDGERLY_E2E_TLS_DIR` to a private **test-only** directory containing `fixture-cert.pem` and `fixture-key.pem` (self-signed, SAN IP 127.0.0.1). Never use a deployment key or install the certificate in a trust store. For example, with OpenSSL available:
+
+```powershell
+openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=Ledgerly isolated fixture" -addext "subjectAltName=IP:127.0.0.1" -keyout fixture-key.pem -out fixture-cert.pem
+```
+
+Run the same isolated runner after setting the directory. Its optional test exercises mixed HTTP/HTTPS sessions, Secure/HttpOnly/SameSite cookies, per-host redirect and logout, and denial of cross-origin API/session/reconciliation writes. The test-only Chromium context ignores self-signed certificate validation; this verifies browser cookie behavior, not production TLS trust. The relay binds only loopback and forwards only to its owned Next.js process. It removes client-supplied forwarding headers. Without the directory the new TLS case is skipped. No fixture TLS material is included in application source or production images.
 
 ## Automated scope
 

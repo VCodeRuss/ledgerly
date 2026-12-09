@@ -229,3 +229,18 @@ test('statement fixture unsupported rows, read failure, archive, auth and reset'
   assert.equal((await fetch(`${f.url}/__test/reset`,{method:'POST',headers:controlHeaders})).status,204);
   const s = await (await fetch(`${f.url}/__test/state`,{headers:controlHeaders})).json(); assert.equal(s.statement,undefined); assert.deepEqual(s.transactions,[]); assert.deepEqual(s.writes,[]);
 });
+
+// A synthetic replay of PR.1-R3, not a new Firefly contract test.
+test('cash fallback creates one internal peer and metadata edits keep its identity', async t => {
+  const fixture=await startFixture();t.after(()=>fixture.close());
+  const headers={Authorization:`Bearer ${fixture.token}`,'Content-Type':'application/json'};
+  const call=async(path,method,body)=>{const r=await fetch(`${fixture.url}/api/v1/${path}`,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});assert.equal(r.status,200);return (await r.json()).data;};
+  const base={date:'2026-12-07T12:00:00+08:00',amount:'20.00',currency_code:'USD',description:'Cash fixture'};
+  const deposit=await call('transactions','POST',{transactions:[{...base,type:'deposit',destination_id:'1',source_name:''}]});
+  const cash=deposit.attributes.transactions[0];assert.equal(cash.source_type,'Cash account');assert.ok(cash.source_id);
+  const withdrawal=await call('transactions','POST',{transactions:[{...base,type:'withdrawal',source_id:'1',destination_name:''}]});
+  const w=withdrawal.attributes.transactions[0];assert.equal(w.destination_id,cash.source_id);
+  await call(`transactions/${withdrawal.id}`,'PUT',{transactions:[{transaction_journal_id:w.transaction_journal_id,description:'Changed'}]});
+  const saved=await call(`transactions/${withdrawal.id}`,'GET');assert.equal(saved.attributes.transactions[0].destination_id,cash.source_id);
+  const accounts=await call('accounts?type=all','GET');assert.equal(accounts.filter(a=>a.attributes.type==='cash').length,1);
+});

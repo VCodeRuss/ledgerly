@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { referenceTextFields, referenceDateFields, referenceLabels } from "@/lib/firefly/transaction-references";
 import { FormDisclosure } from "@/components/ui/form-disclosure";
-import { accountGroup, isCashAccount, localDay } from "@/lib/firefly/accounts-model";
+import { accountGroup, isTransactionAsset, localDay } from "@/lib/firefly/accounts-model";
 import { loadBudgets } from "@/lib/firefly/budgets-api";
 import { loadSubscriptions } from "@/lib/firefly/subscriptions-api";
 import { subscriptionRange } from "@/lib/firefly/subscriptions-model";
@@ -49,7 +49,7 @@ function EditorDialog({target,demo,options,optionsError,retryOptions,close,notif
 }
 function Field({label,children,error}:{label:string;children:ReactNode;error?:string}){return <label className="block min-w-0 space-y-1.5"><span className="block text-xs font-medium text-muted-foreground">{label}</span>{children}{error&&<span role="alert" className="block text-xs text-destructive">{error}</span>}</label>;}
 function EditorFormView({options,original,cloned,busyRef,close,notify}:{options:Options;original?:Transaction;cloned?:EditorForm;busyRef:{current:boolean};close:()=>void;notify:(title:string,description?:string,warning?:boolean)=>void}){
-  const qc=useQueryClient();const accounts=accountChoices(options.accounts,original);const assets=accounts.filter(a=>accountGroup(a.type)==="asset"&&!isCashAccount(a.type));
+  const qc=useQueryClient();const accounts=accountChoices(options.accounts,original);const assets=accounts.filter(a=>isTransactionAsset(a.type));
   const range=monthRange(localDay().slice(0,7));
   const budgetOptions=useQuery({queryKey:["budgets",range.start,range.end],queryFn:({signal})=>loadBudgets(range,signal)});
   const defaultAsset=assets.find(a=>a.active!==false&&a.role==="defaultAsset")?.id??assets.find(a=>a.active!==false)?.id??"";
@@ -65,7 +65,7 @@ function EditorFormView({options,original,cloned,busyRef,close,notify}:{options:
   useEffect(()=>{first.current?.focus();},[]);
   const fieldError=(i:number,k:string)=>errors[`splits.${i}.${k}`]??errors[`transactions.${i}.${({assetId:values.type==="deposit"?"destination_id":"source_id",counterparty:values.type==="deposit"?"source_name":values.type==="transfer"?"destination_id":"destination_name",category:"category_name",budgetId:"budget_id",subscriptionId:"bill_id",foreignAmount:"foreign_amount",foreignCode:"foreign_currency_code"} as Record<string,string>)[k]??k}`]??(k==="counterparty"?errors[`transactions.${i}.${values.type==="deposit"?"source_id":"destination_id"}`]:undefined)??(k==="tags"?Object.entries(errors).find(([key])=>key.startsWith(`splits.${i}.tags.`)||key.startsWith(`transactions.${i}.tags.`))?.[1]:undefined);
   function resetErrors(){setErrors({});setGeneral("");}
-  function changeKind(type:TxKind){if(original||busy)return;form.setValue("type",type);form.setValue("goalId","");values.splits.forEach((_,i)=>{form.setValue(`splits.${i}.counterparty`,"");form.setValue(`splits.${i}.foreignAmount`,"");form.setValue(`splits.${i}.foreignCode`,"");form.setValue(`splits.${i}.budgetId`,"");form.setValue(`splits.${i}.subscriptionId`,AUTO_SUBSCRIPTION);});resetErrors();}
+  function changeKind(type:TxKind){if(original||busy)return;form.setValue("type",type);form.setValue("goalId","");values.splits.forEach((_,i)=>{form.setValue(`splits.${i}.counterparty`,"");form.setValue(`splits.${i}.cashPeer`,false);form.setValue(`splits.${i}.foreignAmount`,"");form.setValue(`splits.${i}.foreignCode`,"");form.setValue(`splits.${i}.budgetId`,"");form.setValue(`splits.${i}.subscriptionId`,AUTO_SUBSCRIPTION);});resetErrors();}
   async function mutate(v:EditorForm|null,again=false){
     if(busyRef.current)return;resetErrors();busyRef.current=true;setBusy(true);
     const txId=original?.id??`pending-${crypto.randomUUID()}`;
@@ -103,7 +103,7 @@ function EditorFormView({options,original,cloned,busyRef,close,notify}:{options:
           <Field label="Description" error={fieldError(i,"description")}><Input autoComplete="off" placeholder="e.g. Lunch" {...form.register(`splits.${i}.description`)}/></Field>
           <NamePicker label="Category" placeholder="Uncategorized" newLabel="New category" value={s.category} options={options.categories.map(c=>c.name)} onChange={value=>form.setValue(`splits.${i}.category`,value)} error={fieldError(i,"category")}/>
           <Field label={values.type==="deposit"?"Receiving account":values.type==="transfer"?"From account":"Paid from"} error={fieldError(i,"assetId")}><Select value={s.assetId} onChange={e=>{const id=e.target.value;const next=assets.find(a=>a.id===id);if(values.type==="withdrawal"&&!original&&next?.currency.code!==asset?.currency.code)form.setValue(`splits.${i}.subscriptionId`,AUTO_SUBSCRIPTION);if(values.type!=="transfer"&&!original&&next?.currency.code!==asset?.currency.code&&s.foreignCode){form.setValue(`splits.${i}.foreignCode`,"");form.setValue(`splits.${i}.foreignAmount`,"");form.setValue(`splits.${i}.amount`,"");}if(values.type==="transfer"&&!original){if(next?.currency.code!==asset?.currency.code){form.setValue(`splits.${i}.amount`,"");form.setValue(`splits.${i}.foreignAmount`,"");}if(id===s.counterparty){form.setValue(`splits.${i}.counterparty`,"");form.setValue(`splits.${i}.foreignAmount`,"");}}form.setValue(`splits.${i}.assetId`,id);resetErrors();}}><option value="">Select account</option>{assets.map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency.code}</option>)}</Select></Field>
-          {values.type==="transfer"?<Field label="To account" error={fieldError(i,"counterparty")}><Select value={s.counterparty} onChange={e=>{const id=e.target.value;const next=assets.find(a=>a.id===id);if(!original&&next?.currency.code!==destination?.currency.code)form.setValue(`splits.${i}.foreignAmount`,"");form.setValue(`splits.${i}.counterparty`,id);resetErrors();}}><option value="">Select destination</option>{assets.filter(a=>a.id!==s.assetId).map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency.code}</option>)}</Select></Field>:<NamePicker key={values.type} label={values.type==="deposit"?"Payer":"Payee"} placeholder="(cash)" newLabel={values.type==="deposit"?"New payer":"New payee"} value={s.counterparty} options={accounts.filter(a=>accountGroup(a.type)===(values.type==="deposit"?"revenue":"expense")).map(a=>a.name)} onChange={value=>form.setValue(`splits.${i}.counterparty`,value)} error={fieldError(i,"counterparty")}/>}
+          {values.type==="transfer"?<Field label="To account" error={fieldError(i,"counterparty")}><Select value={s.counterparty} onChange={e=>{const id=e.target.value;const next=assets.find(a=>a.id===id);if(!original&&next?.currency.code!==destination?.currency.code)form.setValue(`splits.${i}.foreignAmount`,"");form.setValue(`splits.${i}.counterparty`,id);resetErrors();}}><option value="">Select destination</option>{assets.filter(a=>a.id!==s.assetId).map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency.code}</option>)}</Select></Field>:<NamePicker key={values.type} label={values.type==="deposit"?"Payer":"Payee"} placeholder={values.type==="deposit"?"Select payer":"Select payee"} cashSelected={s.cashPeer===true} onCashChange={value=>form.setValue(`splits.${i}.cashPeer`,value)} newLabel={values.type==="deposit"?"New payer":"New payee"} value={s.counterparty} options={accounts.filter(a=>accountGroup(a.type)===(values.type==="deposit"?"revenue":"expense")).map(a=>a.name)} onChange={value=>form.setValue(`splits.${i}.counterparty`,value)} error={fieldError(i,"counterparty")}/>}
           {values.type==="transfer"&&foreign&&<Field label={`${values.type==="transfer"?"Amount received":"Original amount"} (${foreign})`} error={fieldError(i,"foreignAmount")}><Input inputMode="decimal" placeholder="0.00" aria-invalid={!!fieldError(i,"foreignAmount")} className="!h-14 !text-3xl font-light tabular-nums" {...form.register(`splits.${i}.foreignAmount`)}/>{values.type==="transfer"&&<span className="block text-xs text-muted-foreground">Enter the exact amount credited to the destination account. No exchange rate is assumed.</span>}</Field>}
           {!original&&i===0&&values.type==="transfer"&&(fields.length===1||!!values.goalId)&&<Field label="Savings goal (optional)" error={errors.goalId??errors["transactions.0.piggy_bank_id"]}><Select aria-label="Savings goal" value={values.goalId??""} onChange={e=>{form.setValue("goalId",e.target.value);resetErrors();}}><option value="">No goal</option>{values.goalId&&!goalOptions.data?.some(g=>g.id===values.goalId&&fields.length===1&&eligibleGoal(g,asset,destination))&&<option value={values.goalId}>Previously selected goal (choose No goal or restore eligible accounts)</option>}{fields.length===1&&goalOptions.data?.filter(g=>eligibleGoal(g,asset,destination)).map(g=><option key={g.id} value={g.id}>{g.name} · {g.currency.code}</option>)}</Select>{goalOptions.isPending&&<span className="block text-xs text-muted-foreground">Loading goals…</span>}{goalOptions.isError&&<span className="block text-xs text-destructive">Goal choices unavailable. <Button size="sm" variant="ghost" onClick={()=>void goalOptions.refetch()}>Retry</Button></span>}<span className="block text-xs text-muted-foreground">Single same-currency transfers to an active goal&apos;s sole linked account only. Goal-linked transfers are read-only after saving. Selecting a goal skips rules and webhooks for this transfer.</span></Field>}
           {values.type==="withdrawal"&&<Field label="Budget (optional)" error={fieldError(i,"budgetId")}><Select value={s.budgetId??""} disabled={budgetOptions.isPending||budgetOptions.isError} onChange={e=>form.setValue(`splits.${i}.budgetId`,e.target.value)}><option value="">No budget</option>{s.budgetId&&!budgetOptions.data?.some(b=>b.id===s.budgetId)&&<option value={s.budgetId}>{original?.splits[i].budget.name??"Existing budget (name unavailable)"}</option>}{budgetOptions.data?.filter(b=>b.active!==false||b.id===s.budgetId).map(b=><option key={b.id} value={b.id}>{b.name}{b.active===false?" (inactive)":""}</option>)}</Select>{budgetOptions.isPending&&<span className="text-xs text-muted-foreground">Loading budgets…</span>}{budgetOptions.isError&&<span className="text-xs text-destructive">Budget options unavailable. Existing assignment is unchanged. <Button size="sm" variant="ghost" onClick={()=>void budgetOptions.refetch()}>Retry</Button></span>}</Field>}
@@ -125,7 +125,7 @@ function EditorFormView({options,original,cloned,busyRef,close,notify}:{options:
             <p className="text-xs text-muted-foreground">Optional dates for this entry. They do not change the transaction date.</p>
           </FormDisclosure>
         </section>;})}
-      {!original&&<Button variant="outline" className="w-full" disabled={fields.length>=50} onClick={()=>append({...blankSplit(values.splits[0]?.assetId,values.splits[0]?.date),counterparty:values.splits[0]?.counterparty??""})}><Plus/> Add split</Button>}
+      {!original&&<Button variant="outline" className="w-full" disabled={fields.length>=50} onClick={()=>append({...blankSplit(values.splits[0]?.assetId,values.splits[0]?.date),counterparty:values.splits[0]?.counterparty??"",cashPeer:values.splits[0]?.cashPeer??false})}><Plus/> Add split</Button>}
     </fieldset>
     {(general||Object.keys(errors).length>0)&&<div ref={errorSummary} tabIndex={-1} data-editor-errors role="alert" className="space-y-1 rounded-lg bg-destructive-surface p-3 text-xs text-destructive"><p className="font-medium">{general||"Check the fields above."}</p>{[...new Set(Object.values(errors))].map(message=><p key={message}>{message}</p>)}</div>}
     <div className="sticky bottom-0 z-10 space-y-2 border-t border-border bg-card pt-3 pb-2">
@@ -138,22 +138,24 @@ function EditorFormView({options,original,cloned,busyRef,close,notify}:{options:
 }
 // Explicit selection replaces browser datalists. Names are still submitted unchanged.
 // A prefix keeps real names (including "new") distinct from control values.
-function NamePicker({label,placeholder,newLabel,value,options,onChange,error}:{label:string;placeholder:string;newLabel:string;value:string;options:string[];onChange:(value:string)=>void;error?:string}){
+function NamePicker({label,placeholder,newLabel,value,options,onChange,error,cashSelected,onCashChange}:{label:string;placeholder:string;newLabel:string;value:string;options:string[];onChange:(value:string)=>void;error?:string;cashSelected?:boolean;onCashChange?:(value:boolean)=>void}){
   const [custom,setCustom]=useState(false);
   const names=[...new Set([...options.filter(Boolean),...(!custom&&value?[value]:[])])].sort((a,b)=>a.localeCompare(b));
   return <div className="space-y-2">
     <Field label={label} error={error}>
-      <Select value={custom?"new":value?`name:${value}`:""} aria-invalid={!!error} onChange={e=>{
+      <Select value={cashSelected?"cash":custom?"new":value?`name:${value}`:""} aria-invalid={!!error} onChange={e=>{
         const choice=e.target.value;
         setCustom(choice==="new");
+        onCashChange?.(choice==="cash");
         onChange(choice.startsWith("name:")?choice.slice(5):"");
       }}>
         <option value="">{placeholder}</option>
+        {onCashChange&&<option value="cash">Cash account (no {label.toLowerCase()})</option>}
         {names.map(name=><option key={name} value={`name:${name}`}>{name}</option>)}
         <option value="new">+ {newLabel}…</option>
       </Select>
     </Field>
-    {custom&&<Field label={`${newLabel} name`}><Input autoComplete="off" maxLength={255} value={value} onChange={e=>onChange(e.target.value)} placeholder={`Enter ${newLabel.toLowerCase()} name`}/></Field>}
+    {custom&&!cashSelected&&<Field label={`${newLabel} name`}><Input autoComplete="off" maxLength={255} value={value} onChange={e=>onChange(e.target.value)} placeholder={`Enter ${newLabel.toLowerCase()} name`}/></Field>}
   </div>;
 }
 function TagField({tags,options,onChange,error}:{tags:string[];options:string[];onChange:(tags:string[])=>void;error?:string}){

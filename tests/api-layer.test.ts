@@ -58,6 +58,38 @@ describe("T0.3 API layer", () => {
     }
     expect(allowedHost(new Request("https://ledgerly.example.com/", { headers: { Host: "ledgerly.example.com:8443" } }))).toBe(false);
   });
+  it("rejects a different configured origin and ignores forwarding headers", () => {
+    vi.stubEnv("LEDGERLY_ORIGIN", "https://ledgerly.example.com,http://localhost:3000");
+    const make = (host: string, origin: string, extra: Record<string, string> = {}) => new Request("http://internal.invalid/api/session/connect", { headers: { Host: host, Origin: origin, ...extra } });
+    expect(sameOrigin(make("localhost:3000", "https://ledgerly.example.com", { "X-Forwarded-Host": "ledgerly.example.com", "X-Forwarded-Proto": "https", Forwarded: "host=ledgerly.example.com;proto=https" }))).toBe(false);
+    expect(sameOrigin(make("ledgerly.example.com", "http://localhost:3000"))).toBe(false);
+    expect(sameOrigin(make("ledgerly.example.com", "https://ledgerly.example.com", { "Sec-Fetch-Site": "cross-site" }))).toBe(false);
+    expect(allowedHost(make("evil.invalid", "https://ledgerly.example.com", { "X-Forwarded-Host": "ledgerly.example.com" }))).toBe(false);
+    expect(allowedHost(make("ledgerly.example.com,localhost:3000", "https://ledgerly.example.com"))).toBe(false);
+    expect(allowedHost(new Request("https://ledgerly.example.com"))).toBe(false);
+    expect(sameOrigin(make("LEDGERLY.EXAMPLE.COM", "https://ledgerly.example.com"))).toBe(true);
+  });
+  it.each([
+    "http://localhost:3000,https://localhost:3000", "https://localhost:443,http://localhost:80",
+    "https://example.com,http://remote.example.com", "https://example.com,", "https://example.com,,https://other.example.com",
+    "https://example.com,https://other.example.com/path", "https://example.com/a/..", "https://example.com?", "https://example.com#",
+    "https://user:pass@example.com", "https://example.com:99999", "https://example.com\\evil.invalid",
+    "https://example.com,%20https://other.example.com", "https://example.com,   ", "https://example.com:",
+  ])("fails closed for an invalid or ambiguous entire origin list: %s", (value) => {
+    vi.stubEnv("LEDGERLY_ORIGIN", value);
+    const req = new Request("https://example.com", { headers: { Host: "example.com", Origin: "https://example.com" } });
+    expect(allowedHost(req)).toBe(false);
+    expect(sameOrigin(req)).toBe(false);
+    expect(() => appOriginFor(req)).toThrow();
+  });
+  it("accepts whitespace, duplicate normalized origins, explicit ports and IPv6 loopback", () => {
+    vi.stubEnv("LEDGERLY_ORIGIN", " https://example.com:443/, https://example.com , http://[::1]:3000, https://example.com:8443 ");
+    for (const origin of ["https://example.com", "http://[::1]:3000", "https://example.com:8443"]) {
+      const req = new Request(origin, { headers: { Host: new URL(origin).host, Origin: origin } });
+      expect(appOriginFor(req)).toBe(origin);
+      expect(sameOrigin(req)).toBe(true);
+    }
+  });
   it("encrypts, authenticates and expires session credentials", () => {
     const now = 1000;
     const cookie = seal(auth, now);

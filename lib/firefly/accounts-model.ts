@@ -12,22 +12,22 @@ export const accountTypes = ["asset", "expense", "revenue", "liability"] as cons
 export type AccountType = typeof accountTypes[number];
 export const accountLabels: Record<AccountType, string> = { asset: "Assets", expense: "Expenses", revenue: "Revenue", liability: "Liabilities" };
 export function accountGroup(type: string): AccountType | null {
-  if (["asset", "cash"].includes(type)) return "asset";
+  if (type === "asset") return "asset";
   if (["liability", "liabilities", "loan", "debt", "mortgage"].includes(type)) return "liability";
   if (type === "expense" || type === "revenue") return type;
   return null;
 }
-// Firefly III keeps one cash account; the accounts list reports it as "cash" and the transactions endpoint as "Cash account".
+// PR.1-R3 observed the internal account as "cash" in the list and "Cash account" on journals.
 export function isCashAccount(type: string | null | undefined): boolean {
   return type === "cash" || type === "Cash account";
 }
-// Prefer Firefly III's canonical "Cash account" when several cash accounts exist.
-export function cashAccount(accounts: Account[]): Account | undefined {
-  return accounts.find(a => isCashAccount(a.type) && a.name === "Cash account") ?? accounts.find(a => isCashAccount(a.type));
+export function isTransactionAsset(type: string): boolean {
+  return accountGroup(type) === "asset" && !isCashAccount(type);
 }
+
 export function groupAccounts(items: Account[]) {
   return accountTypes.map(type => {
-    const grouped = items.filter(item => accountGroup(item.type) === type && !(type === "asset" && isCashAccount(item.type)));
+    const grouped = items.filter(item => accountGroup(item.type) === type);
     return { type, items: type === "asset" || type === "liability" ? grouped.sort(compareAccountOrder) : grouped };
   });
 }

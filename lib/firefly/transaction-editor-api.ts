@@ -4,9 +4,9 @@ import { loadGoalEvents, loadTransactionGoalEvents, requireUnlinkedTransfer } fr
 import { confirmedForeignPairs } from "./foreign-amount-model";
 import { createFireflyClient } from "./client";
 import { AccountApiError, loadAccount } from "./accounts-api";
-import { createBody, updateBody, EditorFieldError, type EditorForm } from "./transaction-editor-model";
+import { createBody, updateBody, cashVerificationRequired, confirmedCashPeers, EditorFieldError, type EditorForm } from "./transaction-editor-model";
 import { loadTransaction, loadTransactionOptions } from "./transactions-api";
-import { accountGroup } from "./accounts-model";
+import { accountGroup, isTransactionAsset } from "./accounts-model";
 import { mapSingle, mapTransaction, type Account, type Transaction, type Currency } from "./mappers";
 import { loadSubscription } from "./subscriptions-api";
 import { AUTO_SUBSCRIPTION, confirmedSubscriptionLinks } from "./subscription-link-model";
@@ -19,8 +19,8 @@ export async function saveTransaction(v:EditorForm,accounts:Account[],original?:
     const fresh=await loadTransactionOptions();
     for(const s of v.splits){
       const ids=[s.assetId,...(v.type==="transfer"?[s.counterparty]:[])];
-      for(const id of ids){const before=accounts.find(a=>a.id===id),after=fresh.accounts.find(a=>a.id===id);if(!before||!after||after.active===false||accountGroup(after.type)!=="asset"||after.currency.code!==before.currency.code||after.currency.decimalPlaces!==before.currency.decimalPlaces)throw new Error("A selected account changed. Reopen the clone before saving.");}
-      if(v.type!=="transfer"&&s.counterparty){
+      for(const id of ids){const before=accounts.find(a=>a.id===id),after=fresh.accounts.find(a=>a.id===id);if(!before||!after||after.active===false||!isTransactionAsset(before.type)||!isTransactionAsset(after.type)||after.currency.code!==before.currency.code||after.currency.decimalPlaces!==before.currency.decimalPlaces)throw new Error("A selected account changed. Reopen the clone before saving.");}
+      if(v.type!=="transfer"&&!s.cashPeer){
         const kind=v.type==="deposit"?"revenue":"expense";
         const before=accounts.filter(a=>a.name===s.counterparty&&accountGroup(a.type)===kind);
         const after=fresh.accounts.filter(a=>a.name===s.counterparty&&accountGroup(a.type)===kind);
@@ -58,13 +58,17 @@ export async function saveTransaction(v:EditorForm,accounts:Account[],original?:
   }
   const verifySubscription=v.type==="withdrawal"&&(!!original||v.splits.some(s=>s.subscriptionId!==AUTO_SUBSCRIPTION));
   const verifyForeign=v.type!=="transfer"&&v.splits.some(s=>!!s.foreignCode);
-  if(!verifySubscription&&!verifyForeign)return;
+  const verifyCash=cashVerificationRequired(v,original);
+  const cashWarning="Firefly III accepted the transaction, but the saved cash or named counterparty could not be confirmed. Reopen the existing transaction to inspect it; do not create a duplicate.";
+  if(!verifySubscription&&!verifyForeign&&!verifyCash)return;
   try{
     const id=original?.id??mapSingle(r.data,mapTransaction).id;
     const saved=await loadTransaction(id);
+    if(verifyCash&&(saved.id!==id||!confirmedCashPeers(v,accounts,saved,original)))return cashWarning;
     if(verifyForeign&&v.type!=="transfer"&&!confirmedForeignPairs(v.type,v.splits.map(s=>({...s,nativeCode:accounts.find(a=>a.id===s.assetId)?.currency.code??null})),saved,original))return "Firefly III accepted the transaction, but the saved amounts or currencies differ. Reopen the existing transaction to inspect it; do not create a duplicate.";
     if(verifySubscription&&!confirmedSubscriptionLinks(v,saved,original))return "Firefly III saved the transaction, but the requested subscription link differs. Reopen the existing transaction to inspect it; do not create another payment.";
   }catch{
+    if(verifyCash)return cashWarning;
     return verifyForeign?"The transaction was accepted, but its saved amounts could not be confirmed. Check the existing transaction before retrying; do not create a duplicate.":"The transaction was accepted, but its subscription link could not be confirmed. Check the existing transaction before making another payment.";
   }
 }
