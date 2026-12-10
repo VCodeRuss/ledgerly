@@ -14,6 +14,10 @@ Accepted development-tree PR.2 live test on disposable Firefly III: 3 accounts, 
 
 No new dependency resolutions. Prior mobile performance exceptions and 90+ optimization target remain. Existing non-atomic reconciliation and external writer limitations remain. Fresh release-specific regression, security advisories, Docker runtime/health checks, AMD64/ARM64 packaging, exact per-image corresponding-source delivery and publication approval remain pending. Do not use the new tag before publication. Back up Firefly III and preserve existing reconciliation storage when updating.
 
+## Runtime security refresh (10 December 2026)
+
+The v1.4.1 candidate pins Node.js 22.24.0, released on 9 December 2026 with security fixes and bundled OpenSSL 3.5.10. The Debian glibc and system OpenSSL minimum-version safeguards remain enforced. The prior candidate passed 620 unit tests and 35 fixture browser tests; its application source and dependency lockfiles are unchanged. Fresh builds, targeted runtime checks, image scans, exact source records and final publication approval remain required for the refreshed runtime. See the [Node.js security release](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases). Historical v1.4.0 evidence below is not current runtime evidence.
+
 ---
 
 ## Historical v1.4.0 preparation evidence (not current candidate evidence)

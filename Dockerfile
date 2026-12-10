@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
-FROM node:22.23.5-trixie-slim AS dependencies
+FROM node:22.24.0-trixie-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --engine-strict --no-audit --no-fund
 
-FROM node:22.23.5-trixie-slim AS builder
+FROM node:22.24.0-trixie-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 LEDGERLY_STANDALONE=1 DEMO=0
 COPY --from=dependencies /app/node_modules ./node_modules
